@@ -82,12 +82,14 @@ class _CustomListsScreenState extends State<CustomListsScreen>
   Future<void> _refresh() {
     final isAnime = _isAnime;
     if (_pending[isAnime] case final pending?) return pending;
-    _errors.remove(isAnime);
     final request = _load(isAnime).whenComplete(() {
       _pending.remove(isAnime);
       if (mounted) setState(() {});
     });
-    setState(() => _pending[isAnime] = request);
+    setState(() {
+      _errors.remove(isAnime);
+      _pending[isAnime] = request;
+    });
     return request;
   }
 

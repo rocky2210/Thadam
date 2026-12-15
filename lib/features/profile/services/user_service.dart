@@ -55,6 +55,7 @@ class UserService {
       statistics {
         anime {
           count
+          statuses { status count }
           meanScore
           standardDeviation
           minutesWatched
@@ -62,6 +63,7 @@ class UserService {
         }
         manga {
           count
+          statuses { status count }
           meanScore
           standardDeviation
           chaptersRead

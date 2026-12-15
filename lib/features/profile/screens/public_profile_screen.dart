@@ -241,11 +241,13 @@ class _PublicProfileState extends State<_PublicProfile> {
                               userId: widget.userId,
                               anime: true,
                               active: tabs.index == 2,
+                              statusCounts: profile.animeStatusCounts,
                             ),
                             _PublicList(
                               userId: widget.userId,
                               anime: false,
                               active: tabs.index == 3,
+                              statusCounts: profile.mangaStatusCounts,
                             ),
                           ],
                         ),
@@ -416,11 +418,13 @@ class _PublicList extends StatefulWidget {
     required this.userId,
     required this.anime,
     required this.active,
+    required this.statusCounts,
   });
 
   final int userId;
   final bool anime;
   final bool active;
+  final Map<String, int>? statusCounts;
 
   @override
   State<_PublicList> createState() => _PublicListState();
@@ -485,15 +489,19 @@ class _PublicListState extends State<_PublicList>
         ),
         Padding(
           padding: const EdgeInsetsDirectional.fromSTEB(16, 10, 0, 6),
-          child: ThadamListTabBar(
-            controller: _statusController,
-            statuses: _statuses,
-            statusLabels: {
-              for (final status in _statuses)
-                status: status == 'ALL'
-                    ? 'All'
-                    : listEntryStatusLabel(status, widget.anime),
-            },
+          child: ListenableBuilder(
+            listenable: SettingsManager(),
+            builder: (context, _) => ThadamListTabBar(
+              controller: _statusController,
+              statuses: _statuses,
+              counts: widget.statusCounts,
+              statusLabels: {
+                for (final status in _statuses)
+                  status: status == 'ALL'
+                      ? 'All'
+                      : listEntryStatusLabel(status, widget.anime),
+              },
+            ),
           ),
         ),
       ],

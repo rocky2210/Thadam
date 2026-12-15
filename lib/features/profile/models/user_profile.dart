@@ -11,6 +11,8 @@ class UserProfile {
   final String? bannerUrl;
   final int animeCount;
   final int mangaCount;
+  final Map<String, int>? animeStatusCounts;
+  final Map<String, int>? mangaStatusCounts;
   final int minutesWatched;
   final int chaptersRead;
   final double? meanScore;
@@ -29,6 +31,8 @@ class UserProfile {
     this.bannerUrl,
     required this.animeCount,
     required this.mangaCount,
+    this.animeStatusCounts,
+    this.mangaStatusCounts,
     required this.minutesWatched,
     required this.chaptersRead,
     this.meanScore,
@@ -54,9 +58,11 @@ class UserProfile {
       avatarUrl: (avatar['large'] ?? avatar['medium']) as String?,
       bannerUrl: json['bannerImage'] as String?,
       animeCount: animeStats['count'] as int? ?? 0,
+      animeStatusCounts: _statusCounts(animeStats),
       minutesWatched: animeStats['minutesWatched'] as int? ?? 0,
       meanScore: (animeStats['meanScore'] as num?)?.toDouble(),
       mangaCount: mangaStats['count'] as int? ?? 0,
+      mangaStatusCounts: _statusCounts(mangaStats),
       chaptersRead: mangaStats['chaptersRead'] as int? ?? 0,
       animeScoreDeviation: (animeStats['standardDeviation'] as num?)
           ?.toDouble(),
@@ -70,6 +76,22 @@ class UserProfile {
           ),
       },
     );
+  }
+
+  static Map<String, int>? _statusCounts(Map<String, dynamic> stats) {
+    final statuses = stats['statuses'];
+    final total = stats['count'];
+    if (statuses is! List || total is! int) return null;
+
+    return {
+      'ALL': total,
+      for (final entry in statuses)
+        if (entry case {
+          'status': final String status,
+          'count': final int count,
+        })
+          status: count,
+    };
   }
 
   String get daysWatched => (minutesWatched / 1440).toStringAsFixed(1);

@@ -126,45 +126,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
               IconButton(
                 style: actionStyle,
-                icon: Icon(LucideIcons.bookmark, color: colors.text),
-                tooltip: 'Bookmarks',
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const BookmarksScreen(),
-                  ),
-                ),
-              ),
-              IconButton(
-                style: actionStyle,
-                icon: Icon(LucideIcons.activity, color: colors.text),
-                tooltip: 'Activity',
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const ActivityScreen(),
-                  ),
-                ),
-              ),
-              IconButton(
-                style: actionStyle,
-                icon: Icon(LucideIcons.bell, color: colors.text),
-                tooltip: 'Notifications',
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const NotificationFeedScreen(),
-                  ),
-                ),
-              ),
-              IconButton(
-                style: actionStyle,
-                icon: Icon(LucideIcons.newspaper, color: colors.text),
-                onPressed: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const EditorialScreen()),
-                ),
-                tooltip: 'News & Articles',
-              ),
-              IconButton(
-                style: actionStyle,
                 icon: Icon(LucideIcons.settings, color: colors.text),
                 onPressed: () => Navigator.push(
                   context,
@@ -185,9 +146,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
               children: [
                 if (_loading) const LinearProgressIndicator(),
 
-                if (!isLoggedIn)
-                  _buildGuestBanner(colors, activeProvider)
-                else
+                if (!isLoggedIn) ...[
+                  _buildGuestBanner(colors, activeProvider),
+                  const _ProfileShortcuts(),
+                ] else
                   _buildUserProfile(colors, currentAccount),
                 const SizedBox(height: 16),
                 const SettingsSectionHeader('ACCOUNT & APP'),
@@ -386,6 +348,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ],
             ),
           ),
+        const _ProfileShortcuts(),
+        const SizedBox(height: 16),
         if (_profile case final profile? when profile.id == account.id)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
@@ -447,6 +411,139 @@ class _ProfileScreenState extends State<ProfileScreen> {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => UserConnectionsScreen(userId: userId, initialTab: tab),
+      ),
+    );
+  }
+}
+
+class _ProfileShortcuts extends StatelessWidget {
+  const _ProfileShortcuts();
+
+  static const _rows = [
+    [
+      (
+        LucideIcons.bookmark,
+        'Bookmarks',
+        'Saved anime & manga',
+        BookmarksScreen(),
+      ),
+      (
+        LucideIcons.activity,
+        'Activity',
+        'Your recent updates',
+        ActivityScreen(),
+      ),
+    ],
+    [
+      (
+        LucideIcons.bell,
+        'Notifications',
+        'Alerts & updates',
+        NotificationFeedScreen(),
+      ),
+      (LucideIcons.newspaper, 'News', 'Anime & manga news', EditorialScreen()),
+    ],
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Column(
+        spacing: 8,
+        children: [
+          for (final row in _rows)
+            IntrinsicHeight(
+              child: Row(
+                spacing: 8,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final (icon, title, subtitle, destination) in row)
+                    Expanded(
+                      child: _ProfileShortcut(
+                        icon: icon,
+                        title: title,
+                        subtitle: subtitle,
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(builder: (_) => destination),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ProfileShortcut extends StatelessWidget {
+  const _ProfileShortcut({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.thadamColors;
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(AppConstants.cardRadius),
+      side: BorderSide(color: colors.border, width: 0.5),
+    );
+
+    return Material(
+      color: colors.surface,
+      shape: shape,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+          child: Row(
+            children: [
+              Icon(icon, color: colors.text, size: 20),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: AppTypography.sans(
+                        color: colors.text,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      style: AppTypography.sans(
+                        color: colors.textMuted,
+                        fontSize: 11,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 4),
+              Icon(
+                LucideIcons.chevron_right,
+                color: colors.textMuted,
+                size: 14,
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

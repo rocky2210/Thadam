@@ -9,6 +9,7 @@ import 'package:thadam/core/theme/thadam_colors.dart';
 import 'package:thadam/core/widgets/design/thadam_icon_toggle.dart';
 import 'package:thadam/core/widgets/design/thadam_outline_chip.dart';
 import 'package:thadam/core/widgets/design/thadam_refresh_indicator.dart';
+import 'package:thadam/core/widgets/design/thadam_search_field.dart';
 import 'package:thadam/core/widgets/design/thadam_spinner.dart';
 import 'package:thadam/features/detail/screens/media_detail_screen.dart';
 import 'package:thadam/features/detail/widgets/list_entry_editor.dart';
@@ -53,11 +54,13 @@ class _CustomListsScreenState extends State<CustomListsScreen>
   final _collections = <bool, MediaListCollection>{};
   final _pending = <bool, Future<void>>{};
   final _errors = <bool>{};
-  late final _tabs = TabController(length: _statuses.length, vsync: this)
-    ..addListener(_statusChanged);
+  final _searchController = TextEditingController();
+  final _searchFocus = FocusNode();
+  late final _tabs = TabController(length: _statuses.length, vsync: this);
   late bool _isAnime = widget.isAnime;
   String? _listName;
-  int _statusIndex = 0;
+  bool _searchOpen = false;
+  bool? _gridView;
 
   @override
   void initState() {
@@ -72,11 +75,27 @@ class _CustomListsScreenState extends State<CustomListsScreen>
   @override
   void dispose() {
     _tabs.dispose();
+    _searchController.dispose();
+    _searchFocus.dispose();
     super.dispose();
   }
 
-  void _statusChanged() {
-    if (_statusIndex != _tabs.index) setState(() => _statusIndex = _tabs.index);
+  void _toggleSearch() {
+    if (_searchOpen) {
+      _searchFocus.unfocus();
+      _searchController.clear();
+      setState(() => _searchOpen = false);
+      return;
+    }
+    setState(() => _searchOpen = true);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _searchOpen) _searchFocus.requestFocus();
+    });
+  }
+
+  void _clearSearch() {
+    _searchController.clear();
+    setState(() {});
   }
 
   Future<void> _refresh() {
@@ -145,6 +164,7 @@ class _CustomListsScreenState extends State<CustomListsScreen>
   }
 
   Future<void> _openTitle(MediaListEntry entry) async {
+    _searchFocus.unfocus();
     final revision = _store.revision(widget.viewerId, entry.type);
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
@@ -188,23 +208,51 @@ class _CustomListsScreenState extends State<CustomListsScreen>
           if (_listName == null || group.name == _listName) group,
       ],
     );
+    final query = _searchController.text.trim().toLowerCase();
+    final counts = <String, int>{};
+    final visible = <String, List<MediaListEntry>>{'ALL': []};
     final allEntries = selected.entriesForStatus('ALL');
-    final counts = {'ALL': allEntries.length};
     for (final entry in allEntries) {
-      counts.update(entry.status, (count) => count + 1, ifAbsent: () => 1);
+      final status = entry.status.toUpperCase();
+      counts.update(status, (count) => count + 1, ifAbsent: () => 1);
+      if (query.isEmpty || entry.title.toLowerCase().contains(query)) {
+        visible['ALL']!.add(entry);
+        if (status != 'ALL') (visible[status] ??= []).add(entry);
+      }
     }
-    final status = _statuses[_statusIndex];
-    final entries = status == 'ALL'
-        ? allEntries
-        : allEntries.where((entry) => entry.status == status).toList();
+    counts['ALL'] = allEntries.length;
     final loading = _pending.containsKey(_isAnime);
     final failed = _errors.contains(_isAnime);
-    final style = _isAnime
+    final preferredStyle = _isAnime
         ? settings.resolvedAnimeListStyle
         : settings.resolvedMangaListStyle;
+    final grid = _gridView ?? preferredStyle.isGrid;
+    final style = grid == preferredStyle.isGrid
+        ? preferredStyle
+        : (grid ? AppListStyle.compactGrid : AppListStyle.compact);
     final columns = _isAnime
         ? settings.resolvedAnimeGridColumnCount
         : settings.resolvedMangaGridColumnCount;
+    final searchHeight =
+        50.0 +
+        (MediaQuery.textScalerOf(context).scale(14) - 14).clamp(0.0, 30.0);
+
+    Widget statusPage(String status) => ThadamRefreshIndicator(
+      key: PageStorageKey((_isAnime, _listName, status)),
+      onRefresh: _refresh,
+      child: _results(
+        visible[status] ?? const [],
+        style,
+        columns,
+        emptyMessage: collection == null && failed
+            ? 'Could not load your AniList custom lists.'
+            : groups.isEmpty
+            ? 'No custom ${_isAnime ? 'anime' : 'manga'} lists yet.'
+            : query.isNotEmpty
+            ? 'No titles match your search.'
+            : 'No titles match this status.',
+      ),
+    );
 
     return Scaffold(
       backgroundColor: colors.background,
@@ -217,6 +265,15 @@ class _CustomListsScreenState extends State<CustomListsScreen>
         ),
         actions: [
           IconButton(
+            tooltip: _searchOpen ? 'Close search' : 'Search custom lists',
+            icon: Icon(
+              _searchOpen ? LucideIcons.x : LucideIcons.search,
+              size: 19,
+              color: colors.textMuted,
+            ),
+            onPressed: _toggleSearch,
+          ),
+          IconButton(
             tooltip: 'Refresh custom lists',
             icon: const Icon(LucideIcons.refresh_cw, size: 19),
             onPressed: loading ? null : _refresh,
@@ -228,13 +285,40 @@ class _CustomListsScreenState extends State<CustomListsScreen>
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
-            child: ThadamIconToggle(
-              first: (LucideIcons.clapperboard, 'Anime'),
-              second: (LucideIcons.book_open, 'Manga'),
-              firstSelected: _isAnime,
-              onChanged: _changeType,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                ThadamIconToggle(
+                  first: (LucideIcons.layout_grid, 'Grid view'),
+                  second: (LucideIcons.list, 'List view'),
+                  firstSelected: grid,
+                  onChanged: (value) => setState(() => _gridView = value),
+                ),
+                ThadamIconToggle(
+                  first: (LucideIcons.clapperboard, 'Anime'),
+                  second: (LucideIcons.book_open, 'Manga'),
+                  firstSelected: _isAnime,
+                  onChanged: _changeType,
+                ),
+              ],
             ),
           ),
+          if (_searchOpen)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+              child: SizedBox(
+                height: searchHeight,
+                child: ThadamSearchField(
+                  hint: _isAnime
+                      ? 'Search your anime...'
+                      : 'Search your manga...',
+                  controller: _searchController,
+                  focusNode: _searchFocus,
+                  onChanged: (_) => setState(() {}),
+                  onClear: _searchController.text.isEmpty ? null : _clearSearch,
+                ),
+              ),
+            ),
           if (groups.isNotEmpty) ...[
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
@@ -289,18 +373,12 @@ class _CustomListsScreenState extends State<CustomListsScreen>
           Expanded(
             child: collection == null && loading
                 ? const Center(child: ThadamSpinner())
-                : ThadamRefreshIndicator(
-                    onRefresh: _refresh,
-                    child: _results(
-                      entries,
-                      style,
-                      columns,
-                      emptyMessage: collection == null && failed
-                          ? 'Could not load your AniList custom lists.'
-                          : groups.isEmpty
-                          ? 'No custom ${_isAnime ? 'anime' : 'manga'} lists yet.'
-                          : 'No titles match this status.',
-                    ),
+                : groups.isEmpty
+                ? statusPage('ALL')
+                : TabBarView(
+                    controller: _tabs,
+                    physics: const PageScrollPhysics(),
+                    children: _statuses.map(statusPage).toList(),
                   ),
           ),
         ],
@@ -317,6 +395,7 @@ class _CustomListsScreenState extends State<CustomListsScreen>
     const physics = AlwaysScrollableScrollPhysics();
     if (entries.isEmpty) {
       return ListView(
+        primary: false,
         physics: physics,
         padding: const EdgeInsets.all(24),
         children: [
@@ -336,6 +415,7 @@ class _CustomListsScreenState extends State<CustomListsScreen>
 
     if (style.isGrid) {
       return GridView.builder(
+        primary: false,
         physics: physics,
         padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
         gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
@@ -349,6 +429,7 @@ class _CustomListsScreenState extends State<CustomListsScreen>
       );
     }
     return ListView.builder(
+      primary: false,
       physics: physics,
       padding: const EdgeInsets.fromLTRB(0, 4, 0, 24),
       itemCount: entries.length,

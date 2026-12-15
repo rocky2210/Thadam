@@ -22,23 +22,52 @@ Map<String, dynamic> includeEmptyCustomLists(
   String optionsKey,
 ) {
   final collection = data['MediaListCollection'] as Map<String, dynamic>;
-  final lists = (collection['lists'] as List? ?? const [])
-      .whereType<Map<String, dynamic>>()
-      .toList();
-  final present = {
-    for (final group in lists)
-      if (group['isCustomList'] == true) group['name'],
-  };
   final user = collection['user'];
   final options = user is Map ? user['mediaListOptions'] : null;
+  final configuredNames = customListNames(
+    options is Map ? options[optionsKey] : null,
+  );
+  final namesByLowercase = <String, List<String>>{};
+  for (final name in configuredNames) {
+    namesByLowercase.putIfAbsent(name.toLowerCase(), () => []).add(name);
+  }
+
+  final groups = (collection['lists'] as List? ?? const [])
+      .whereType<Map<String, dynamic>>();
+  final lists = <Map<String, dynamic>>[];
+  final customListPositions = <String, int>{};
+  for (final group in groups) {
+    final name = group['name'];
+    if (group['isCustomList'] != true || name is! String) {
+      lists.add(group);
+      continue;
+    }
+
+    // Only resolve a case mismatch when AniList declares a single match.
+    final matches = namesByLowercase[name.toLowerCase()];
+    final configuredName = matches?.length == 1 ? matches!.single : name;
+    final position = customListPositions[configuredName];
+    if (position == null) {
+      customListPositions[configuredName] = lists.length;
+      lists.add({...group, 'name': configuredName});
+    } else {
+      final existing = lists[position];
+      lists[position] = {
+        ...existing,
+        'entries': [
+          ...?existing['entries'] as List?,
+          ...?group['entries'] as List?,
+        ],
+      };
+    }
+  }
+
   return {
     ...collection,
     'lists': [
       ...lists,
-      for (final name in customListNames(
-        options is Map ? options[optionsKey] : null,
-      ))
-        if (!present.contains(name))
+      for (final name in configuredNames)
+        if (!customListPositions.containsKey(name))
           {'name': name, 'isCustomList': true, 'entries': <Object>[]},
     ],
   };

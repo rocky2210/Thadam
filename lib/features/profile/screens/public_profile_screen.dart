@@ -5,6 +5,7 @@ import 'package:thadam/core/theme/thadam_colors.dart';
 import 'package:thadam/core/widgets/thadam_snack_bar.dart';
 import 'package:thadam/core/widgets/design/thadam_icon_toggle.dart';
 import 'package:thadam/core/widgets/design/thadam_spinner.dart';
+import 'package:thadam/core/widgets/design/thadam_media_image.dart';
 import 'package:thadam/features/activity/activity_card.dart';
 import 'package:thadam/features/activity/activity_screen.dart';
 import 'package:thadam/features/activity/activity_service.dart';
@@ -471,6 +472,14 @@ class _PublicListState extends State<_PublicList>
   @override
   Widget build(BuildContext context) {
     super.build(context);
+    return ListenableBuilder(
+      listenable: SettingsManager(),
+      builder: (context, _) => _buildList(context),
+    );
+  }
+
+  Widget _buildList(BuildContext context) {
+    final settings = SettingsManager();
     final type = widget.anime ? 'anime' : 'manga';
     final statusFilter = _statuses[_statusIndex];
     final controls = Column(
@@ -489,19 +498,16 @@ class _PublicListState extends State<_PublicList>
         ),
         Padding(
           padding: const EdgeInsetsDirectional.fromSTEB(16, 10, 0, 6),
-          child: ListenableBuilder(
-            listenable: SettingsManager(),
-            builder: (context, _) => ThadamListTabBar(
-              controller: _statusController,
-              statuses: _statuses,
-              counts: widget.statusCounts,
-              statusLabels: {
-                for (final status in _statuses)
-                  status: status == 'ALL'
-                      ? 'All'
-                      : listEntryStatusLabel(status, widget.anime),
-              },
-            ),
+          child: ThadamListTabBar(
+            controller: _statusController,
+            statuses: _statuses,
+            counts: widget.statusCounts,
+            statusLabels: {
+              for (final status in _statuses)
+                status: status == 'ALL'
+                    ? 'All'
+                    : listEntryStatusLabel(status, widget.anime),
+            },
           ),
         ),
       ],
@@ -528,6 +534,7 @@ class _PublicListState extends State<_PublicList>
             status: statusFilter == 'ALL' ? null : statusFilter,
           ),
           idOf: (item) => item.media.id,
+          isVisible: (item) => settings.allowsMedia(item.media.isAdult),
           emptyMessage: 'No $type entries found.',
           errorMessage:
               'Could not load this $type list. It may be private. Retry',
@@ -591,7 +598,8 @@ class _PublicListState extends State<_PublicList>
                           borderRadius: BorderRadius.circular(8),
                           child: image.isEmpty
                               ? const Icon(LucideIcons.image)
-                              : CachedNetworkImage(
+                              : ThadamMediaImage(
+                                  isAdult: media.isAdult,
                                   imageUrl: image,
                                   fit: BoxFit.cover,
                                   memCacheWidth:

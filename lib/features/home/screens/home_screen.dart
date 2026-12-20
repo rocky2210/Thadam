@@ -4,7 +4,7 @@ import 'package:thadam/core/theme/season_palette.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
-import 'package:cached_network_image/cached_network_image.dart';
+import 'package:thadam/core/widgets/design/thadam_media_image.dart';
 import 'package:shimmer/shimmer.dart';
 import 'package:thadam/core/theme/thadam_colors.dart';
 import 'package:thadam/core/theme/app_typography.dart';
@@ -45,11 +45,28 @@ class _HomeScreenState extends State<HomeScreen> {
 
   HomeData? get _data =>
       _activeType == _HomeMediaType.anime ? _animeData : _mangaData;
+  late bool _showAdult;
 
   @override
   void initState() {
     super.initState();
+    _showAdult = SettingsManager().showAdultContent;
+    SettingsManager().addListener(_onContentSettingsChanged);
     _load();
+  }
+
+  @override
+  void dispose() {
+    SettingsManager().removeListener(_onContentSettingsChanged);
+    super.dispose();
+  }
+
+  Future<void> _onContentSettingsChanged() async {
+    final showAdult = SettingsManager().showAdultContent;
+    if (_showAdult == showAdult) return;
+    _showAdult = showAdult;
+    await _pending[_activeType];
+    if (mounted) await _load();
   }
 
   Future<void> _load({bool refresh = false}) {
@@ -91,18 +108,22 @@ class _HomeScreenState extends State<HomeScreen> {
       final data = await _service.fetchHome(
         type: type == _HomeMediaType.anime ? 'ANIME' : 'MANGA',
         refresh: refresh,
-        onCached: (data) {
-          if (mounted) setState(() => _storeFeed(type, data));
+        onAvailable: (data) {
+          if (mounted && _showAdult == preferences.$1) {
+            setState(() => _storeFeed(type, data));
+          }
         },
       );
-      if (!mounted) return;
+      if (!mounted || _showAdult != preferences.$1) return;
       setState(() {
         _storeFeed(type, data);
         _loadedAt[type] = DateTime.now();
         _loadedPreferences[type] = preferences;
       });
     } catch (error) {
-      if (mounted) setState(() => _errors[type] = error.toString());
+      if (mounted && _showAdult == preferences.$1) {
+        setState(() => _errors[type] = error.toString());
+      }
     }
   }
 
@@ -120,6 +141,10 @@ class _HomeScreenState extends State<HomeScreen> {
       listenable: Listenable.merge([SettingsManager(), getIt<AuthService>()]),
       builder: (context, _) {
         final colors = context.thadamColors;
+        final data = _data?.filter(SettingsManager().allowsMedia);
+        final loading = _pending.containsKey(_activeType);
+        final hasTitles = data?.hasTitles ?? false;
+        final error = _errors[_activeType];
 
         return Scaffold(
           backgroundColor: colors.background,
@@ -129,23 +154,23 @@ class _HomeScreenState extends State<HomeScreen> {
               physics: const AlwaysScrollableScrollPhysics(),
               slivers: [
                 _buildAppBar(colors),
-                if (_pending.containsKey(_activeType) && _data == null)
+                if (loading && !hasTitles)
                   SliverToBoxAdapter(child: _ShimmerHome(colors: colors)),
-                if (_errors[_activeType] != null && _data == null)
+                if (!hasTitles && (error != null || !loading))
                   SliverToBoxAdapter(
                     child: _ErrorState(
-                      error: _errors[_activeType]!,
-                      onRetry: _load,
+                      error: error ?? 'No titles were returned.',
+                      onRetry: () => _load(refresh: true),
                     ),
                   ),
-                if (_data != null) ...[
-                  if (_data!.trending.isNotEmpty)
-                    SliverToBoxAdapter(
-                      child: _FeaturedCarousel(
-                        key: ValueKey(_activeType),
-                        items: _data!.trending.take(8).toList(),
-                      ),
+                if (data != null && data.trending.isNotEmpty)
+                  SliverToBoxAdapter(
+                    child: _FeaturedCarousel(
+                      key: ValueKey((_activeType, _showAdult)),
+                      items: data.trending.take(8).toList(),
                     ),
+                  ),
+                if (!loading || hasTitles) ...[
                   SliverToBoxAdapter(
                     child: _SeasonCards(
                       mediaType: _activeType == _HomeMediaType.anime
@@ -159,39 +184,41 @@ class _HomeScreenState extends State<HomeScreen> {
                       showAdultContent: SettingsManager().showAdultContent,
                     ),
                   ),
+                ],
+                if (data != null) ...[
                   if (getIt<AuthService>().isLoggedIn &&
-                      _data!.recommended.isNotEmpty) ...[
+                      data.recommended.isNotEmpty) ...[
                     const _SectionHeader('RECOMMENDED FROM COMPLETED'),
-                    _HorizontalMediaRail(items: _data!.recommended),
+                    _HorizontalMediaRail(items: data.recommended),
                   ],
-                  if (_data!.trending.isNotEmpty) ...[
+                  if (data.trending.isNotEmpty) ...[
                     _SectionHeader(
                       (_activeType == _HomeMediaType.anime
                           ? 'TRENDING ANIME'
                           : 'TRENDING MANGA'),
                     ),
-                    _HorizontalMediaRail(items: _data!.trending),
+                    _HorizontalMediaRail(items: data.trending),
                   ],
-                  if (_data!.popularThisSeason.isNotEmpty) ...[
+                  if (data.popularThisSeason.isNotEmpty) ...[
                     _SectionHeader('POPULAR THIS SEASON'),
-                    _HorizontalMediaRail(items: _data!.popularThisSeason),
+                    _HorizontalMediaRail(items: data.popularThisSeason),
                   ],
-                  if (_data!.upcomingNextSeason.isNotEmpty) ...[
+                  if (data.upcomingNextSeason.isNotEmpty) ...[
                     _SectionHeader('UPCOMING NEXT SEASON'),
-                    _HorizontalMediaRail(items: _data!.upcomingNextSeason),
+                    _HorizontalMediaRail(items: data.upcomingNextSeason),
                   ],
-                  if (_data!.mostPopular.isNotEmpty) ...[
+                  if (data.mostPopular.isNotEmpty) ...[
                     const _SectionHeader('MOST POPULAR'),
-                    _HorizontalMediaRail(items: _data!.mostPopular),
+                    _HorizontalMediaRail(items: data.mostPopular),
                   ],
-                  if (_data!.topRated.isNotEmpty) ...[
+                  if (data.topRated.isNotEmpty) ...[
                     const _SectionHeader('TOP RATED'),
-                    _HorizontalMediaRail(items: _data!.topRated),
+                    _HorizontalMediaRail(items: data.topRated),
                   ],
-                  SliverToBoxAdapter(
-                    child: SizedBox(height: context.bottomBarPadding),
-                  ),
                 ],
+                SliverToBoxAdapter(
+                  child: SizedBox(height: context.bottomBarPadding),
+                ),
               ],
             ),
           ),
@@ -485,10 +512,11 @@ class _SpotlightHero extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            if (item.bannerImage != null)
-              CachedNetworkImage(imageUrl: item.bannerImage!, fit: BoxFit.cover)
-            else
-              CachedNetworkImage(imageUrl: item.coverImage, fit: BoxFit.cover),
+            ThadamMediaImage(
+              isAdult: item.isAdult,
+              imageUrl: item.bannerImage ?? item.coverImage,
+              fit: BoxFit.cover,
+            ),
             // Gradient scrim
             Container(
               decoration: BoxDecoration(
@@ -517,7 +545,8 @@ class _SpotlightHero extends StatelessWidget {
                 children: [
                   ClipRRect(
                     borderRadius: BorderRadius.circular(10),
-                    child: CachedNetworkImage(
+                    child: ThadamMediaImage(
+                      isAdult: item.isAdult,
                       imageUrl: item.coverImage,
                       width: 55,
                       height: 78,

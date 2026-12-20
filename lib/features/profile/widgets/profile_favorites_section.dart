@@ -63,9 +63,10 @@ class _ProfileFavoritesSectionState extends State<ProfileFavoritesSection>
       const ProfileFavoritesPage();
 
   Iterable<ProfileFavorite> _visibleItems(ProfileFavoritesPage page) =>
-      SettingsManager().showAdultContent
-      ? page.items
-      : page.items.where((favorite) => favorite.media?.isAdult != true);
+      page.items.where((favorite) {
+        final media = favorite.media;
+        return media == null || SettingsManager().allowsMedia(media.isAdult);
+      });
 
   Future<void> _loadRemaining(ProfileFavoriteCategory category) async {
     if (_loading.contains(category) || !_data(category).hasMore) return;
@@ -113,6 +114,13 @@ class _ProfileFavoritesSectionState extends State<ProfileFavoritesSection>
   @override
   Widget build(BuildContext context) {
     super.build(context);
+    return ListenableBuilder(
+      listenable: SettingsManager(),
+      builder: (context, _) => _buildFavorites(context),
+    );
+  }
+
+  Widget _buildFavorites(BuildContext context) {
     final colors = context.thadamColors;
     final selected = _selected;
     final data = _data(selected);
@@ -141,7 +149,11 @@ class _ProfileFavoritesSectionState extends State<ProfileFavoritesSection>
                 Padding(
                   padding: const EdgeInsetsDirectional.only(end: 8),
                   child: ChoiceChip(
-                    avatar: Icon(_icon(category), size: 15),
+                    avatar: Icon(
+                      _icon(category),
+                      size: 15,
+                      color: selected == category ? colors.onAccent : null,
+                    ),
                     label: Text(category.label),
                     selected: selected == category,
                     showCheckmark: false,
@@ -199,7 +211,10 @@ class _ProfileFavoritesSectionState extends State<ProfileFavoritesSection>
             ),
           ),
         if (_loading.contains(selected))
-          const Padding(padding: EdgeInsets.all(12), child: ThadamSpinner(size: 18))
+          const Padding(
+            padding: EdgeInsets.all(12),
+            child: ThadamSpinner(size: 18),
+          )
         else if (_failed.contains(selected))
           TextButton(
             onPressed: () => _loadRemaining(selected),

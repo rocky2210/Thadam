@@ -14,6 +14,7 @@ class UserPageList<T> extends StatefulWidget {
     this.overlapHandle,
     this.nestedScrollActive = true,
     this.header,
+    this.isVisible,
   });
 
   final Future<({List<T> items, bool hasMore})> Function(int page) load;
@@ -25,6 +26,7 @@ class UserPageList<T> extends StatefulWidget {
   final SliverOverlapAbsorberHandle? overlapHandle;
   final bool nestedScrollActive;
   final Widget? header;
+  final bool Function(T)? isVisible;
 
   @override
   State<UserPageList<T>> createState() => _UserPageListState<T>();
@@ -78,7 +80,9 @@ class _UserPageListState<T> extends State<UserPageList<T>>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    final items = _items.values.toList(growable: false);
+    final items = _items.values
+        .where((item) => widget.isVisible?.call(item) ?? true)
+        .toList(growable: false);
     final gridDelegate = widget.gridDelegate;
     Widget buildItem(BuildContext context, int index) =>
         widget.itemBuilder(context, items[index]);

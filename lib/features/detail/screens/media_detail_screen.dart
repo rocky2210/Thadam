@@ -8,6 +8,7 @@ import 'package:thadam/features/detail/widgets/manga_publication_sliver.dart';
 import 'package:thadam/features/browse/models/browse_models.dart';
 import 'package:thadam/features/browse/screens/browse_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:thadam/core/widgets/design/thadam_media_image.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -179,6 +180,7 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
             id
             title { romaji english native }
             coverImage { medium }
+            isAdult
             type
             format
           }
@@ -466,6 +468,7 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
       builder: (ctx) => ListEntryEditor(
         mediaId: widget.mediaId,
         existingEntry: _listEntry,
+        isAdult: _isAdultMedia,
         title: _media == null
             ? (widget.initialItem?.title ?? 'Details')
             : _titleFrom(_media?['title'] as Map<String, dynamic>?),
@@ -550,6 +553,9 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
     ).showSnackBar(ThadamSnackBar(content: Text('Title copied')));
   }
 
+  bool? get _isAdultMedia =>
+      (_media?['isAdult'] as bool?) ?? widget.initialItem?.isAdult;
+
   Widget _headerCover(ThadamColors colors, String coverUrl) {
     final tag = widget.coverHeroTag;
     final cover = Container(
@@ -564,7 +570,8 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
       child: ClipRRect(
         borderRadius: BorderRadius.circular(13),
         child: coverUrl.isNotEmpty
-            ? CachedNetworkImage(
+            ? ThadamMediaImage(
+                isAdult: _isAdultMedia,
                 imageUrl: coverUrl,
                 fit: BoxFit.cover,
                 fadeInDuration: tag == null
@@ -581,11 +588,27 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
   }
 
   @override
-  Widget build(BuildContext context) {
-    final colors = context.thadamColors;
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: SettingsManager(),
+    builder: (context, _) => _buildDetails(context),
+  );
 
+  Widget _buildDetails(BuildContext context) {
+    final colors = context.thadamColors;
+    final settings = SettingsManager();
     final m = _media;
-    final initial = widget.initialItem;
+    if (!settings.allowsMedia(_isAdultMedia) &&
+        (_isAdultMedia == true || m != null)) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Details')),
+        body: const Center(
+          child: Text('This title is hidden by your content settings.'),
+        ),
+      );
+    }
+    final initial = settings.allowsMedia(_isAdultMedia)
+        ? widget.initialItem
+        : null;
     final title = m != null
         ? _titleFrom(m['title'] as Map<String, dynamic>?)
         : (initial?.title ?? 'Details');
@@ -603,7 +626,7 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
       coverImage: coverUrl as String,
       type: (m?['type'] as String?) ?? initial?.type,
       format: (m?['format'] as String?) ?? initial?.format,
-      isAdult: (m?['isAdult'] as bool?) ?? initial?.isAdult,
+      isAdult: _isAdultMedia,
     );
     final summary = [
       if (_displayEnum(m == null ? initial?.format : m['format'])
@@ -764,12 +787,14 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
                       fit: StackFit.expand,
                       children: [
                         if (bannerUrl != null)
-                          CachedNetworkImage(
+                          ThadamMediaImage(
+                            isAdult: _isAdultMedia,
                             imageUrl: bannerUrl as String,
                             fit: BoxFit.cover,
                           )
                         else if (coverUrl.isNotEmpty)
-                          CachedNetworkImage(
+                          ThadamMediaImage(
+                            isAdult: _isAdultMedia,
                             imageUrl: coverUrl,
                             fit: BoxFit.cover,
                           )
@@ -2117,7 +2142,8 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
             (constraints.maxWidth * MediaQuery.devicePixelRatioOf(context))
                 .ceil();
         Widget image(String url, BoxFit fit, Widget fallback) =>
-            CachedNetworkImage(
+            ThadamMediaImage(
+              isAdult: _isAdultMedia,
               imageUrl: url,
               fit: fit,
               memCacheWidth: cacheWidth,
@@ -2870,7 +2896,13 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
   }
 
   List<Widget> _buildRelationsTab(ThadamColors colors) {
-    final edges = (_media?['relations']?['edges'] as List?) ?? [];
+    final settings = SettingsManager();
+    final edges = ((_media?['relations']?['edges'] as List?) ?? const [])
+        .whereType<Map<String, dynamic>>()
+        .where(
+          (edge) => settings.allowsMedia(edge['node']?['isAdult'] as bool?),
+        )
+        .toList();
     if (edges.isEmpty) {
       return [
         SliverToBoxAdapter(
@@ -2888,7 +2920,7 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
     }
 
     final groups = <String, List<Map<String, dynamic>>>{};
-    for (final edge in edges.whereType<Map<String, dynamic>>()) {
+    for (final edge in edges) {
       final label = switch (edge['relationType']) {
         'SOURCE' || 'ADAPTATION' => 'Sources & adaptations',
         'PREQUEL' || 'SEQUEL' => 'Prequels & sequels',
@@ -3133,6 +3165,7 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
     final relId = node['id'] as int? ?? 0;
     final relTitle = _titleFrom(node['title'] as Map<String, dynamic>?);
     final relCover = node['coverImage']?['medium'] as String? ?? '';
+    final isAdult = node['isAdult'] as bool?;
     final format = node['format'] as String? ?? '';
     return GestureDetector(
       onTap: () => Navigator.push(
@@ -3144,6 +3177,7 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
               id: relId,
               title: relTitle,
               coverImage: relCover,
+              isAdult: isAdult,
               type: node['type'] as String?,
               format: node['format'] as String?,
             ),
@@ -3171,7 +3205,8 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
                         fit: StackFit.expand,
                         children: [
                           if (relCover.isNotEmpty)
-                            CachedNetworkImage(
+                            ThadamMediaImage(
+                              isAdult: isAdult,
                               imageUrl: relCover,
                               fit: BoxFit.cover,
                             )
@@ -3236,7 +3271,8 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
                   ClipRRect(
                     borderRadius: BorderRadius.circular(8),
                     child: relCover.isNotEmpty
-                        ? CachedNetworkImage(
+                        ? ThadamMediaImage(
+                            isAdult: isAdult,
                             imageUrl: relCover,
                             width: 44,
                             height: 60,

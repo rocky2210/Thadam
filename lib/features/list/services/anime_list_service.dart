@@ -37,6 +37,7 @@ class AnimeListService {
           updatedAt
           completedAt { year month day }
           media {
+            isAdult
             id
             title { romaji english native }
             coverImage { large medium }

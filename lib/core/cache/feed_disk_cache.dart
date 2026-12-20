@@ -73,6 +73,17 @@ class FeedDiskCache {
     }
   }
 
+  Future<T?> readCached<T>({
+    required FeedCacheBucket bucket,
+    required String key,
+    required T Function(Map<String, dynamic>) decode,
+    int page = 1,
+  }) async {
+    final prefix = sha256.convert(utf8.encode(key));
+    final cached = await _read(bucket, '$prefix-$page.json', decode);
+    return cached?.$2;
+  }
+
   Future<(DateTime, T)?> _read<T>(
     FeedCacheBucket bucket,
     String filename,

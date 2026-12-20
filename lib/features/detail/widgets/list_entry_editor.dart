@@ -10,7 +10,7 @@ import 'package:thadam/core/widgets/thadam_snack_bar.dart';
 import 'package:thadam/core/widgets/design/thadam_spinner.dart';
 import 'package:thadam/features/list/services/media_list_store.dart';
 import 'package:thadam/features/list/models/custom_list_options.dart';
-import 'package:cached_network_image/cached_network_image.dart';
+import 'package:thadam/core/widgets/design/thadam_media_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 
@@ -33,6 +33,7 @@ class ListEntryEditor extends StatefulWidget {
     required this.isAnime,
     required this.onSaved,
     this.existingEntry,
+    this.isAdult,
     this.releaseDate,
     this.episodeDuration,
     this.maxEpisodes,
@@ -44,6 +45,7 @@ class ListEntryEditor extends StatefulWidget {
   final String title;
   final String coverUrl;
   final bool isAnime;
+  final bool? isAdult;
   final ValueChanged<Map<String, dynamic>?> onSaved;
   final Map<String, dynamic>? existingEntry;
   final Map<String, dynamic>? releaseDate;
@@ -403,7 +405,8 @@ class _ListEntryEditorState extends State<ListEntryEditor> {
                           height: 56,
                           child: widget.coverUrl.isEmpty
                               ? ColoredBox(color: colors.surface)
-                              : CachedNetworkImage(
+                              : ThadamMediaImage(
+                                  isAdult: widget.isAdult,
                                   imageUrl: widget.coverUrl,
                                   fit: BoxFit.cover,
                                 ),

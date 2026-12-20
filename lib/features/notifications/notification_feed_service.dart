@@ -163,7 +163,7 @@ class NotificationFeedService {
   static const _comment = '$_thread comment { siteUrl }';
   static const _media =
       'media { id title { english romaji native } coverImage { large } '
-      'bannerImage type status format episodes chapters }';
+      'bannerImage type status format episodes chapters isAdult }';
   static const _submission = '$_base status notes';
 
   Future<NoticePage> fetchPage(NoticeFilter filter, int page) async {

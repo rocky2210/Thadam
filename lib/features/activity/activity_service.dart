@@ -137,7 +137,7 @@ class ActivityService {
     ... on ListActivity {
       $_common status progress author: user { $_author }
       media { id title { romaji english native } type status
-        format episodes chapters coverImage { large } bannerImage }
+        format episodes chapters isAdult coverImage { large } bannerImage }
     }
   ''';
 

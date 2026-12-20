@@ -5,12 +5,14 @@ import 'package:thadam/core/cache/feed_disk_cache.dart';
 import 'package:thadam/core/settings/settings_manager.dart';
 import 'package:thadam/core/network/anilist_client.dart';
 import 'package:thadam/features/home/models/home_models.dart';
+import 'package:thadam/features/home/models/catalog_media.dart';
 import 'package:thadam/features/browse/models/browse_models.dart';
 
 class BrowseService {
   final AnilistClient _client;
   final FeedDiskCache _diskCache;
   static const pageSize = 25;
+  static const _adultPageSize = 10;
   static const _cacheLimit = 40;
   static const _cacheLifetime = Duration(minutes: 10);
   final _pages = <(String, int), (DateTime, BrowseResult)>{};
@@ -26,6 +28,7 @@ class BrowseService {
   query Browse(
     $page: Int,
     $perPage: Int,
+    $adultPerPage: Int!,
     $type: MediaType,
     $search: String,
     $genres: [String],
@@ -38,15 +41,10 @@ class BrowseService {
     $status: MediaStatus,
     $format: MediaFormat,
     $sort: [MediaSort],
-    $isAdult: Boolean
+    $includeAdult: Boolean!
   ) {
     Page(page: $page, perPage: $perPage) {
-      pageInfo {
-        total
-        currentPage
-        lastPage
-        hasNextPage
-      }
+      ...BrowsePageInfo
       media(
         type: $type,
         search: $search,
@@ -60,23 +58,55 @@ class BrowseService {
         status: $status,
         format: $format,
         sort: $sort,
-        isAdult: $isAdult
+        isAdult: false
       ) {
-        id
-        title { romaji english native }
-        coverImage { large medium }
-        bannerImage
-        type
-        status
-        format
-        episodes
-        chapters
-        averageScore
-        isAdult
-        externalLinks { site icon color type isDisabled }
-        mediaListEntry { status }
+        ...BrowseMedia
       }
     }
+    adult: Page(page: $page, perPage: $adultPerPage) @include(if: $includeAdult) {
+      ...BrowsePageInfo
+      media(
+        type: $type,
+        search: $search,
+        genre_in: $genres,
+        tag_in: $tags,
+        seasonYear: $year,
+        startDate_like: $startYear,
+        startDate_greater: $startAfter,
+        startDate_lesser: $startBefore,
+        season: $season,
+        status: $status,
+        format: $format,
+        sort: $sort,
+        isAdult: true
+      ) {
+        ...BrowseMedia
+      }
+    }
+  }
+
+  fragment BrowsePageInfo on Page {
+    pageInfo { currentPage hasNextPage }
+  }
+
+  fragment BrowseMedia on Media {
+    id
+    title { romaji english native }
+    coverImage { large medium }
+    bannerImage
+    type
+    status
+    format
+    episodes
+    chapters
+    averageScore
+    startDate { year month day }
+    popularity
+    trending
+    favourites
+    isAdult
+    externalLinks { site icon color type isDisabled }
+    mediaListEntry { status }
   }
   ''';
 
@@ -97,9 +127,9 @@ class BrowseService {
   }) async {
     final variables = <String, dynamic>{
       'tags': filter.tags.isEmpty ? null : (filter.tags.toList()..sort()),
-      'perPage': pageSize,
+      'perPage': filter.isAdult ? pageSize - _adultPageSize : pageSize,
       'type': filter.type,
-      'isAdult': filter.isAdult ? null : false,
+      'includeAdult': filter.isAdult,
       'sort': [filter.sort],
     };
 
@@ -139,7 +169,23 @@ class BrowseService {
 
     final titleLanguage = SettingsManager().defaultTitleLanguage;
     final viewerId = _client.viewerId;
-    final queryKey = jsonEncode([viewerId, titleLanguage.name, variables]);
+    final regularCacheVariables = {
+      for (final entry in variables.entries)
+        if (entry.key == 'includeAdult')
+          'isAdult': false
+        else if (entry.key == 'perPage')
+          'perPage': pageSize
+        else
+          entry.key: entry.value,
+    };
+    final regularQueryKey = jsonEncode([
+      viewerId,
+      titleLanguage.name,
+      regularCacheVariables,
+    ]);
+    final queryKey = filter.isAdult
+        ? jsonEncode([viewerId, titleLanguage.name, variables, _adultPageSize])
+        : regularQueryKey;
     final key = (queryKey, page);
     if (refresh) {
       _pages.removeWhere((key, _) => key.$1 == queryKey);
@@ -174,7 +220,11 @@ class BrowseService {
         }
         final response = await _client.query(
           _query,
-          variables: {...variables, 'page': page},
+          variables: {
+            ...variables,
+            'adultPerPage': _adultPageSize,
+            'page': page,
+          },
         );
         if (page == 1 && identical(_pending[key], request)) {
           _pages.removeWhere((entry, _) => entry.$1 == queryKey);
@@ -184,7 +234,7 @@ class BrowseService {
         }
         return response;
       },
-      decode: _decodePage,
+      decode: (data) => _decodePage(data, filter.sort, page),
     );
     _pending[key] = request;
     try {
@@ -198,21 +248,50 @@ class BrowseService {
         if (_pages.length > _cacheLimit) _pages.remove(_pages.keys.first);
       }
       return result;
+    } on AnilistRateLimitException {
+      if (filter.isAdult &&
+          page == 1 &&
+          onCached != null &&
+          identical(_pending[key], request)) {
+        final regular =
+            _pages[(regularQueryKey, 1)]?.$2 ??
+            await _diskCache.readCached(
+              bucket: FeedCacheBucket.browse,
+              key: regularQueryKey,
+              decode: (data) => _decodePage(data, filter.sort, 1),
+            );
+        if (regular != null &&
+            regular.items.isNotEmpty &&
+            _client.viewerId == viewerId &&
+            identical(_pending[key], request)) {
+          onCached(
+            BrowseResult(
+              items: regular.items,
+              pageInfo: const PageInfo(currentPage: 1, hasNextPage: false),
+            ),
+          );
+        }
+      }
+      rethrow;
     } finally {
       if (identical(_pending[key], request)) _pending.remove(key);
     }
   }
 
-  BrowseResult _decodePage(Map<String, dynamic> data) {
+  BrowseResult _decodePage(Map<String, dynamic> data, String sort, int page) {
     final pageData = data['Page'] as Map<String, dynamic>? ?? {};
-    final pageInfo = PageInfo.fromJson(
-      pageData['pageInfo'] as Map<String, dynamic>? ?? {},
+    final adultPage = data['adult'];
+    final pageInfo = PageInfo(
+      currentPage: page,
+      hasNextPage:
+          pageData['pageInfo']?['hasNextPage'] == true ||
+          adultPage?['pageInfo']?['hasNextPage'] == true,
     );
-    final rawMedia = (pageData['media'] as List?) ?? [];
-    final items = rawMedia
-        .whereType<Map<String, dynamic>>()
-        .map(MediaItem.fromJson)
-        .toList();
+    final items = mergeCatalogMedia(
+      catalogPageMedia(pageData, adult: false),
+      catalogPageMedia(adultPage, adult: true),
+      sort,
+    ).map(MediaItem.fromJson);
 
     return BrowseResult(items: List.unmodifiable(items), pageInfo: pageInfo);
   }

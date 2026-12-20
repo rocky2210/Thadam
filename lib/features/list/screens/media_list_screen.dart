@@ -90,7 +90,7 @@ class _MediaListScreenState extends State<MediaListScreen>
   bool _sortDescending = true;
   bool _privateOnly = false;
   bool _showScrollToTop = false;
-  (MediaListCollection?, bool, String, _ListSort, bool)? _listViewKey;
+  (MediaListCollection?, bool, String, _ListSort, bool, bool)? _listViewKey;
   Map<String, List<MediaListEntry>> _visibleEntries = const {};
   Map<String, int> _statusCounts = const {};
 
@@ -413,12 +413,14 @@ class _MediaListScreenState extends State<MediaListScreen>
 
   void _updateListView() {
     final query = _searchQuery.toLowerCase();
+    final settings = SettingsManager();
     final key = (
       _currentCollection,
       _privateOnly,
       query,
       _sort,
       _sortDescending,
+      settings.showAdultContent,
     );
     if (key == _listViewKey) return;
 
@@ -428,6 +430,7 @@ class _MediaListScreenState extends State<MediaListScreen>
         in _currentCollection?.entriesForStatus('ALL') ??
             const <MediaListEntry>[]) {
       if (_privateOnly && !entry.isPrivate) continue;
+      if (!settings.allowsMedia(entry.isAdult)) continue;
 
       final status = entry.status.toUpperCase();
       counts['ALL'] = counts['ALL']! + 1;
@@ -701,6 +704,7 @@ class _MediaListScreenState extends State<MediaListScreen>
           mediaId: entry.mediaId,
           title: entry.title,
           coverUrl: entry.coverImage,
+          isAdult: entry.isAdult,
           isAnime: entry.type == 'ANIME',
           existingEntry: existingEntry,
           releaseDate: media?['startDate'] as Map<String, dynamic>?,
@@ -937,7 +941,7 @@ class _MediaListScreenState extends State<MediaListScreen>
                 const SizedBox(height: 3),
                 Text(
                   [
-                    '${_currentCollection?.entriesForStatus('ALL').length ?? 0} · AniList',
+                    '${_statusCounts['ALL'] ?? 0} · AniList',
                     if (_lastRefreshLabel case final label?) label,
                   ].join(' · '),
                   maxLines: 1,
@@ -1238,6 +1242,7 @@ class _MediaListScreenState extends State<MediaListScreen>
                 id: entry.mediaId,
                 title: entry.title,
                 coverImage: entry.coverImage,
+                isAdult: entry.isAdult,
                 bannerImage: entry.bannerImage,
                 type: entry.type,
                 status: entry.mediaStatus,

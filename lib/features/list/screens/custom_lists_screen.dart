@@ -174,6 +174,7 @@ class _CustomListsScreenState extends State<CustomListsScreen>
             id: entry.mediaId,
             title: entry.title,
             coverImage: entry.coverImage,
+            isAdult: entry.isAdult,
             bannerImage: entry.bannerImage,
             type: entry.type,
             status: entry.mediaStatus,
@@ -197,7 +198,12 @@ class _CustomListsScreenState extends State<CustomListsScreen>
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: SettingsManager(),
+    builder: (context, _) => _buildScreen(context),
+  );
+
+  Widget _buildScreen(BuildContext context) {
     final colors = context.thadamColors;
     final settings = SettingsManager();
     final collection = _collections[_isAnime];
@@ -209,18 +215,22 @@ class _CustomListsScreenState extends State<CustomListsScreen>
       ],
     );
     final query = _searchController.text.trim().toLowerCase();
-    final counts = <String, int>{};
+    final counts = <String, int>{'ALL': 0};
     final visible = <String, List<MediaListEntry>>{'ALL': []};
-    final allEntries = selected.entriesForStatus('ALL');
+    final allEntries = selected
+        .entriesForStatus('ALL')
+        .where((entry) => settings.allowsMedia(entry.isAdult));
     for (final entry in allEntries) {
       final status = entry.status.toUpperCase();
-      counts.update(status, (count) => count + 1, ifAbsent: () => 1);
+      counts['ALL'] = counts['ALL']! + 1;
+      if (status != 'ALL') {
+        counts.update(status, (count) => count + 1, ifAbsent: () => 1);
+      }
       if (query.isEmpty || entry.title.toLowerCase().contains(query)) {
         visible['ALL']!.add(entry);
         if (status != 'ALL') (visible[status] ??= []).add(entry);
       }
     }
-    counts['ALL'] = allEntries.length;
     final loading = _pending.containsKey(_isAnime);
     final failed = _errors.contains(_isAnime);
     final preferredStyle = _isAnime

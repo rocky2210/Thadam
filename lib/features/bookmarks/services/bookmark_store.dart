@@ -62,6 +62,35 @@ class BookmarkStore extends ChangeNotifier {
     return rows.isNotEmpty;
   }
 
+  Future<void> fillMissingAdultFlags(String type, Map<int, bool> flags) async {
+    if (flags.isEmpty) return;
+    final db = await _database();
+    await db.transaction((txn) async {
+      for (final entry in flags.entries) {
+        const where = 'media_type = ? AND media_id = ?';
+        final args = [type, entry.key];
+        final rows = await txn.query(
+          'bookmarks',
+          columns: ['payload'],
+          where: where,
+          whereArgs: args,
+        );
+        if (rows.isEmpty) continue;
+        final payload =
+            jsonDecode(rows.single['payload'] as String)
+                as Map<String, dynamic>;
+        if (payload['isAdult'] is bool) continue;
+        payload['isAdult'] = entry.value;
+        await txn.update(
+          'bookmarks',
+          {'payload': jsonEncode(payload)},
+          where: where,
+          whereArgs: args,
+        );
+      }
+    });
+  }
+
   Future<void> setSaved(MediaItem item, bool saved) async {
     if (!Bookmark.supports(item)) {
       throw ArgumentError('Expected anime or manga.');

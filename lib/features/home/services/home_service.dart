@@ -4,6 +4,7 @@ import 'package:thadam/core/cache/feed_disk_cache.dart';
 import 'package:thadam/core/network/anilist_client.dart';
 import 'package:thadam/core/settings/settings_manager.dart';
 import 'package:thadam/features/home/models/home_models.dart';
+import 'package:thadam/features/home/models/catalog_media.dart';
 
 class HomeService {
   final AnilistClient _client;
@@ -13,40 +14,46 @@ class HomeService {
     : _client = client,
       _diskCache = diskCache;
 
-  static const String _query = r'''
+  static const _sections = {
+    'trending': ('TRENDING_DESC', ''),
+    'popularThisSeason': (
+      'POPULARITY_DESC',
+      r'season: $currentSeason, seasonYear: $currentYear, ',
+    ),
+    'upcomingNextSeason': (
+      'POPULARITY_DESC',
+      r'season: $nextSeason, seasonYear: $nextYear, status: NOT_YET_RELEASED, ',
+    ),
+    'mostPopular': ('POPULARITY_DESC', ''),
+    'topRated': ('SCORE_DESC', ''),
+  };
+
+  static String _sectionQuery(
+    String alias,
+    (String, String) section, {
+    required bool adult,
+  }) =>
+      '$alias: Page(page: 1, perPage: 15) '
+      '${adult ? r'@include(if: $includeAdult)' : ''} { '
+      'media(${section.$2}sort: ${section.$1}, '
+      'type: \$type, isAdult: $adult) { ...HomeMedia } }';
+
+  static final String _query = [
+    r'''
   query HomeQuery(
     $type: MediaType,
-    $isAdult: Boolean,
+    $includeAdult: Boolean!,
     $currentSeason: MediaSeason,
     $currentYear: Int,
     $nextSeason: MediaSeason,
     $nextYear: Int
   ) {
-    trending: Page(page: 1, perPage: 15) {
-      media(sort: TRENDING_DESC, type: $type, isAdult: $isAdult) {
-        ...HomeMedia
-      }
-    }
-    popularThisSeason: Page(page: 1, perPage: 15) {
-      media(season: $currentSeason, seasonYear: $currentYear, sort: POPULARITY_DESC, type: $type, isAdult: $isAdult) {
-        ...HomeMedia
-      }
-    }
-    upcomingNextSeason: Page(page: 1, perPage: 15) {
-      media(season: $nextSeason, seasonYear: $nextYear, status: NOT_YET_RELEASED, sort: POPULARITY_DESC, type: $type, isAdult: $isAdult) {
-        ...HomeMedia
-      }
-    }
-    mostPopular: Page(page: 1, perPage: 15) {
-      media(sort: POPULARITY_DESC, type: $type, isAdult: $isAdult) {
-        ...HomeMedia
-      }
-    }
-    topRated: Page(page: 1, perPage: 15) {
-      media(sort: SCORE_DESC, type: $type, isAdult: $isAdult) {
-        ...HomeMedia
-      }
-    }
+    ''',
+    for (final entry in _sections.entries) ...[
+      _sectionQuery(entry.key, entry.value, adult: false),
+      _sectionQuery('${entry.key}Adult', entry.value, adult: true),
+    ],
+    r'''
   }
 
   fragment HomeMedia on Media {
@@ -60,11 +67,14 @@ class HomeService {
     episodes
     chapters
     averageScore
+    popularity
+    trending
     isAdult
     externalLinks { site icon color type isDisabled }
     mediaListEntry { status }
   }
-  ''';
+    ''',
+  ].join('\n');
 
   static const String _recommendationsQuery = r'''
   query CompletedRecommendations($userId: Int, $type: MediaType) {
@@ -101,33 +111,43 @@ class HomeService {
   Future<HomeData> fetchHome({
     String type = 'ANIME',
     bool refresh = false,
-    void Function(HomeData)? onCached,
+    void Function(HomeData)? onAvailable,
   }) async {
     final settings = SettingsManager();
+    final includeAdult = settings.showAdultContent;
     final viewerId = _client.viewerId;
     final season = _seasonFor(DateTime.now());
     final next = _nextSeason(season.$1, season.$2);
     final variables = {
       'type': type,
-      'isAdult': settings.showAdultContent ? null : false,
+      'includeAdult': includeAdult,
       'currentSeason': season.$1,
       'currentYear': season.$2,
       'nextSeason': next.$1,
       'nextYear': next.$2,
     };
+    final cacheVariables = {
+      for (final entry in variables.entries)
+        if (entry.key == 'includeAdult' && !includeAdult)
+          'isAdult': false
+        else
+          entry.key: entry.value,
+    };
 
+    var hasCachedCatalog = false;
     final result = await _diskCache.load(
       bucket: FeedCacheBucket.home,
       key: jsonEncode([
         viewerId,
         settings.defaultTitleLanguage.name,
-        variables,
+        cacheVariables,
       ]),
       freshness: const Duration(minutes: 5),
       refresh: refresh,
       canStore: () => _client.viewerId == viewerId,
       onCached: (value) {
-        if (_client.viewerId == viewerId) onCached?.call(value);
+        hasCachedCatalog = value.hasTitles;
+        if (_client.viewerId == viewerId) onAvailable?.call(value);
       },
       fetch: () async {
         if (_client.viewerId != viewerId) {
@@ -142,12 +162,18 @@ class HomeService {
                     variables: {'userId': viewerId, 'type': type},
                   )
                   .onError((_, _) => const <String, dynamic>{});
+        final catalog = await feed;
+        if (recommendations != null &&
+            !hasCachedCatalog &&
+            _client.viewerId == viewerId) {
+          onAvailable?.call(_decodeHome({'feed': catalog}, includeAdult));
+        }
         return {
-          'feed': await feed,
+          'feed': catalog,
           if (recommendations != null) 'recommendations': await recommendations,
         };
       },
-      decode: _decodeHome,
+      decode: (payload) => _decodeHome(payload, includeAdult),
     );
     if (_client.viewerId != viewerId) {
       throw const AnilistException('The active account changed.');
@@ -155,29 +181,33 @@ class HomeService {
     return result;
   }
 
-  HomeData _decodeHome(Map<String, dynamic> payload) {
+  HomeData _decodeHome(Map<String, dynamic> payload, bool includeAdult) {
     final data = payload['feed'] as Map<String, dynamic>;
-    List<MediaItem> parseList(dynamic page) {
-      final list = (page?['media'] as List?) ?? [];
-      return list
-          .whereType<Map<String, dynamic>>()
-          .map(MediaItem.fromJson)
-          .toList();
+    List<MediaItem> parseList(String section) {
+      return mergeCatalogMedia(
+        catalogPageMedia(data[section], adult: false),
+        catalogPageMedia(data['${section}Adult'], adult: true),
+        _sections[section]!.$1,
+      ).map(MediaItem.fromJson).toList();
     }
 
     return HomeData(
       recommended: _decodeRecommendations(
         payload['recommendations'] as Map<String, dynamic>?,
+        includeAdult,
       ),
-      trending: parseList(data['trending']),
-      popularThisSeason: parseList(data['popularThisSeason']),
-      upcomingNextSeason: parseList(data['upcomingNextSeason']),
-      mostPopular: parseList(data['mostPopular']),
-      topRated: parseList(data['topRated']),
+      trending: parseList('trending'),
+      popularThisSeason: parseList('popularThisSeason'),
+      upcomingNextSeason: parseList('upcomingNextSeason'),
+      mostPopular: parseList('mostPopular'),
+      topRated: parseList('topRated'),
     );
   }
 
-  List<MediaItem> _decodeRecommendations(Map<String, dynamic>? data) {
+  List<MediaItem> _decodeRecommendations(
+    Map<String, dynamic>? data,
+    bool includeAdult,
+  ) {
     final recommended = <MediaItem>[];
     final seen = <int>{};
     final lists = (data?['MediaListCollection']?['lists'] as List?) ?? [];
@@ -190,8 +220,7 @@ class HomeService {
           final raw = node['mediaRecommendation'];
           if (raw is Map<String, dynamic>) {
             final item = MediaItem.fromJson(raw);
-            if ((SettingsManager().showAdultContent || item.isAdult != true) &&
-                seen.add(item.id)) {
+            if ((includeAdult || item.isAdult == false) && seen.add(item.id)) {
               recommended.add(item);
             }
             if (recommended.length >= 15) break;

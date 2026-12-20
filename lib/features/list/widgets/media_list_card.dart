@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:thadam/core/widgets/design/thadam_media_image.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:thadam/core/theme/thadam_colors.dart';
@@ -781,7 +782,7 @@ class MediaListCard extends StatelessWidget {
             ? (logicalWidth * MediaQuery.devicePixelRatioOf(context)).ceil()
             : null;
 
-        Widget image({double? width, double? height}) {
+        Widget unfilteredImage({double? width, double? height}) {
           if (isAsset) {
             return Image.asset(
               entry.coverImage,
@@ -805,6 +806,11 @@ class MediaListCard extends StatelessWidget {
             errorWidget: (_, _, _) => unavailable,
           );
         }
+
+        Widget image({double? width, double? height}) => ThadamMediaCover(
+          isAdult: entry.isAdult,
+          child: unfilteredImage(width: width, height: height),
+        );
 
         final cover = ClipRRect(
           borderRadius: borderRadius,

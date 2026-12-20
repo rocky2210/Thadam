@@ -1,6 +1,8 @@
 import 'package:thadam/core/widgets/thadam_snack_bar.dart';
 import 'package:thadam/core/widgets/design/thadam_spinner.dart';
 import 'package:flutter/material.dart';
+import 'package:thadam/core/settings/settings_manager.dart';
+import 'package:thadam/core/widgets/design/thadam_media_image.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -72,7 +74,7 @@ class _EntityDetailsState extends State<EntityDetails> {
       (perPage: 12, sort: POPULARITY_DESC) {
         nodes {
           id title { romaji english native } coverImage { large }
-          bannerImage type format status episodes chapters averageScore
+          bannerImage type format status episodes chapters averageScore isAdult
         }
       }
     ''';
@@ -116,7 +118,10 @@ class _EntityDetailsState extends State<EntityDetails> {
           )
         : _data == null
         ? const Center(child: ThadamSpinner())
-        : _content(colors);
+        : ListenableBuilder(
+            listenable: SettingsManager(),
+            builder: (_, _) => _content(colors),
+          );
     if (widget.fullPage) {
       return Scaffold(
         backgroundColor: colors.background,
@@ -144,6 +149,7 @@ class _EntityDetailsState extends State<EntityDetails> {
         .whereType<Map<String, dynamic>>()
         .where((work) => work['id'] is int && (work['id'] as int) > 0)
         .map(MediaItem.fromJson)
+        .where((work) => SettingsManager().allowsMedia(work.isAdult))
         .toList(growable: false);
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
@@ -256,7 +262,8 @@ class _EntityDetailsState extends State<EntityDetails> {
             borderRadius: BorderRadius.circular(6),
             child: work.coverImage.isEmpty
                 ? placeholder
-                : CachedNetworkImage(
+                : ThadamMediaImage(
+                    isAdult: work.isAdult,
                     imageUrl: work.coverImage,
                     fit: BoxFit.cover,
                     memCacheWidth: (38 * MediaQuery.devicePixelRatioOf(context))

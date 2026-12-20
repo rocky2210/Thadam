@@ -7,13 +7,14 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:thadam/core/widgets/design/thadam_spinner.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
-import 'package:cached_network_image/cached_network_image.dart';
+import 'package:thadam/core/widgets/design/thadam_media_image.dart';
 import 'package:thadam/core/theme/thadam_colors.dart';
 import 'package:thadam/core/theme/app_typography.dart';
 import 'package:thadam/core/motion/app_motion.dart';
 import 'package:thadam/core/constants/app_constants.dart';
 import 'package:thadam/core/settings/settings_manager.dart';
 import 'package:thadam/core/di/service_locator.dart';
+import 'package:thadam/core/network/anilist_client.dart';
 import 'package:thadam/features/browse/services/browse_service.dart';
 import 'package:thadam/features/browse/models/browse_models.dart';
 import 'package:thadam/features/browse/widgets/browse_media_card.dart';
@@ -49,6 +50,7 @@ class _BrowseScreenState extends State<BrowseScreen> {
   int _requestGeneration = 0;
   String? _error;
   Timer? _debounce;
+  Timer? _rateLimitTimer;
   bool _gridView = true;
   bool _top100 = false;
 
@@ -59,12 +61,20 @@ class _BrowseScreenState extends State<BrowseScreen> {
       isAdult: SettingsManager().showAdultContent,
     );
     _searchController.text = _filter.search ?? '';
+    SettingsManager().addListener(_onContentSettingsChanged);
+    _fetchPage(page: 1);
+  }
+
+  void _onContentSettingsChanged() {
+    final showAdult = SettingsManager().showAdultContent;
+    if (_filter.isAdult == showAdult) return;
     _fetchPage(page: 1);
   }
 
   bool get _canLoadMore =>
       !_loading &&
       !_loadingMore &&
+      !(_rateLimitTimer?.isActive ?? false) &&
       !(_debounce?.isActive ?? false) &&
       (_pageInfo?.hasNextPage ?? false) &&
       (!_top100 || _items.length < 100);
@@ -102,15 +112,20 @@ class _BrowseScreenState extends State<BrowseScreen> {
     required int page,
     bool isMore = false,
     bool refresh = false,
+    bool retryOnRateLimit = true,
   }) async {
+    _rateLimitTimer?.cancel();
     final generation = isMore ? _requestGeneration : ++_requestGeneration;
     if (!isMore) {
       _debounce?.cancel();
       final search = _searchController.text.trim();
       _filter.search = search.isEmpty ? null : search;
+      _filter.isAdult = SettingsManager().showAdultContent;
+      if (!_filter.isAdult) _filter.genres.remove('Hentai');
     }
     final requestFilter = _filter.copyWith();
     final priorPage = _pageInfo;
+    PageInfo? cachedPage;
 
     setState(() {
       _loadMoreFailed = false;
@@ -136,12 +151,14 @@ class _BrowseScreenState extends State<BrowseScreen> {
             return;
           }
           setState(() {
-            _items = _top100
-                ? cached.items.take(100).toList()
-                : cached.items.toList();
+            final visible = cached.items.where(
+              (item) => requestFilter.isAdult || item.isAdult == false,
+            );
+            _items = (_top100 ? visible.take(100) : visible).toList();
             _loadedIds
               ..clear()
               ..addAll(_items.map((item) => item.id));
+            cachedPage = cached.pageInfo;
             _loading = false;
           });
         },
@@ -152,11 +169,46 @@ class _BrowseScreenState extends State<BrowseScreen> {
           _items = [];
           _loadedIds.clear();
         }
-        final newItems = result.items.where((item) => _loadedIds.add(item.id));
+        final newItems = result.items.where(
+          (item) =>
+              (requestFilter.isAdult || item.isAdult == false) &&
+              _loadedIds.add(item.id),
+        );
         _items.addAll(_top100 ? newItems.take(100 - _items.length) : newItems);
         _pageInfo = result.pageInfo;
         _loading = false;
         _loadingMore = false;
+      });
+    } on AnilistRateLimitException catch (error) {
+      if (!mounted || generation != _requestGeneration) return;
+      final wait = error.retryAt.difference(DateTime.now());
+      _rateLimitTimer = Timer(wait, () {
+        if (!mounted || generation != _requestGeneration) return;
+        if (retryOnRateLimit &&
+            TickerMode.of(context) &&
+            ModalRoute.of(context)?.isCurrent != false) {
+          _fetchPage(
+            page: page,
+            isMore: isMore,
+            refresh: refresh,
+            retryOnRateLimit: false,
+          );
+        } else {
+          setState(() => _rateLimitTimer = null);
+        }
+      });
+      setState(() {
+        _loading = false;
+        _loadingMore = false;
+        if (isMore) {
+          _loadMoreFailed = true;
+        } else if (cachedPage != null) {
+          _pageInfo = cachedPage;
+        } else if (refresh && _items.isNotEmpty) {
+          _pageInfo = priorPage;
+        } else {
+          _error = error.message;
+        }
       });
     } catch (error) {
       if (!mounted || generation != _requestGeneration) return;
@@ -165,6 +217,8 @@ class _BrowseScreenState extends State<BrowseScreen> {
         _loadingMore = false;
         if (isMore) {
           _loadMoreFailed = true;
+        } else if (cachedPage != null) {
+          _pageInfo = cachedPage;
         } else if (refresh && _items.isNotEmpty) {
           _pageInfo = priorPage;
         } else {
@@ -176,6 +230,7 @@ class _BrowseScreenState extends State<BrowseScreen> {
 
   void _onSearchChanged(String _) {
     _debounce?.cancel();
+    _rateLimitTimer?.cancel();
     _debounce = Timer(AppConstants.debounceDelay, () => _fetchPage(page: 1));
     setState(() {
       _requestGeneration++;
@@ -208,7 +263,9 @@ class _BrowseScreenState extends State<BrowseScreen> {
 
   @override
   void dispose() {
+    SettingsManager().removeListener(_onContentSettingsChanged);
     _debounce?.cancel();
+    _rateLimitTimer?.cancel();
     _searchController.dispose();
     _searchFocusNode.dispose();
     _scrollController.dispose();
@@ -586,7 +643,14 @@ class _BrowseScreenState extends State<BrowseScreen> {
     return SliverToBoxAdapter(
       child: Padding(
         padding: EdgeInsets.only(bottom: context.bottomBarPadding),
-        child: _loadingMore
+        child: _rateLimitTimer?.isActive == true
+            ? const Padding(
+                padding: EdgeInsets.all(16),
+                child: Center(
+                  child: Text('Waiting for AniList to allow more requests.'),
+                ),
+              )
+            : _loadingMore
             ? const Padding(
                 padding: EdgeInsets.all(16),
                 child: Center(child: ThadamSpinner()),
@@ -619,6 +683,18 @@ class _BrowseScreenState extends State<BrowseScreen> {
             'Try adjusting your search query or filters',
             style: AppTypography.sans(color: colors.textMuted, fontSize: 13),
           ),
+          if (_pageInfo?.hasNextPage == true)
+            _loadingMore
+                ? const Padding(
+                    padding: EdgeInsets.all(12),
+                    child: ThadamSpinner(),
+                  )
+                : TextButton(
+                    onPressed: _loadMore,
+                    child: Text(
+                      _loadMoreFailed ? 'Retry loading more' : 'Load more',
+                    ),
+                  ),
         ],
       ),
     );
@@ -643,13 +719,17 @@ class _BrowseScreenState extends State<BrowseScreen> {
             ),
             const SizedBox(height: 8),
             Text(
-              _error ?? '',
+              _rateLimitTimer?.isActive == true
+                  ? 'AniList is temporarily limiting requests. Browse will retry after the cooldown.'
+                  : _error ?? '',
               textAlign: TextAlign.center,
               style: AppTypography.sans(color: colors.textMuted, fontSize: 12),
             ),
             const SizedBox(height: 20),
             ElevatedButton(
-              onPressed: () => _fetchPage(page: 1),
+              onPressed: _rateLimitTimer?.isActive == true
+                  ? null
+                  : () => _fetchPage(page: 1),
               child: const Text('RETRY'),
             ),
           ],
@@ -1023,7 +1103,8 @@ class _BrowseListRow extends StatelessWidget {
           children: [
             ClipRRect(
               borderRadius: BorderRadius.circular(8),
-              child: CachedNetworkImage(
+              child: ThadamMediaImage(
+                isAdult: item.isAdult,
                 imageUrl: item.coverImage,
                 width: 58,
                 height: 82,

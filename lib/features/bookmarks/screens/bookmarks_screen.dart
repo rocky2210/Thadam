@@ -1,7 +1,4 @@
 import 'dart:async';
-import 'dart:ui' as ui;
-
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:thadam/core/di/service_locator.dart';
@@ -11,6 +8,7 @@ import 'package:thadam/core/settings/settings_manager.dart';
 import 'package:thadam/core/theme/app_typography.dart';
 import 'package:thadam/core/theme/thadam_colors.dart';
 import 'package:thadam/core/widgets/design/thadam_icon_toggle.dart';
+import 'package:thadam/core/widgets/design/thadam_media_image.dart';
 import 'package:thadam/core/widgets/design/thadam_refresh_indicator.dart';
 import 'package:thadam/core/widgets/design/thadam_search_field.dart';
 import 'package:thadam/core/widgets/design/thadam_spinner.dart';
@@ -38,6 +36,7 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
   final _searchFocus = FocusNode();
   final _scroll = ScrollController();
   final _statuses = <(String, int), String?>{};
+  final _adultFlags = <int, bool>{};
   List<Bookmark> _bookmarks = [];
   bool _anime = true;
   bool _cardView = false;
@@ -102,17 +101,25 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
   Future<void> _refreshStatuses() async {
     final request = ++_statusRequest;
     final viewerId = _client.viewerId;
-    if (viewerId == null) return;
     final type = _type;
+    final missingAdultFlags = {
+      for (final bookmark in _bookmarks)
+        if (bookmark.media.type == type && bookmark.media.isAdult == null)
+          bookmark.media.id,
+    };
     final ids = [
       for (final bookmark in _bookmarks)
-        if (bookmark.media.type == type) bookmark.media.id,
+        if (bookmark.media.type == type &&
+            (viewerId != null || _isAdult(bookmark) == null))
+          bookmark.media.id,
     ];
     if (ids.isEmpty) return;
     bool isCurrent() =>
         mounted && request == _statusRequest && _client.viewerId == viewerId;
 
-    final cached = await getIt<MediaListStore>().read(viewerId, type);
+    final cached = viewerId == null
+        ? null
+        : await getIt<MediaListStore>().read(viewerId, type);
     if (!isCurrent()) return;
     if (cached != null) {
       final idSet = ids.toSet();
@@ -120,6 +127,9 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
         for (final entry in cached.collection.entriesForStatus('ALL')) {
           if (idSet.contains(entry.mediaId)) {
             _statuses.putIfAbsent((type, entry.mediaId), () => entry.status);
+            if (entry.isAdult case final flag?) {
+              _adultFlags.putIfAbsent(entry.mediaId, () => flag);
+            }
           }
         }
       });
@@ -130,24 +140,34 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
       for (var start = 0; start < ids.length; start += batchSize) {
         final batch = ids.skip(start).take(batchSize).toList();
         final data = await _client.query(
-          r'''query BookmarkListStatus($ids: [Int], $type: MediaType!) {
+          r'''query BookmarkListStatus($ids: [Int], $type: MediaType!, $signedIn: Boolean!) {
             Page(page: 1, perPage: 50) {
-              media(id_in: $ids, type: $type) { id mediaListEntry { status } }
+              media(id_in: $ids, type: $type) {
+                id isAdult
+                mediaListEntry @include(if: $signedIn) { status }
+              }
             }
           }''',
-          variables: {'ids': batch, 'type': type},
+          variables: {'ids': batch, 'type': type, 'signedIn': viewerId != null},
         );
         if (!isCurrent()) return;
         final media = data['Page']?['media'] as List?;
         if (media == null) return;
+        final resolvedFlags = <int, bool>{};
         setState(() {
           for (final item in media.whereType<Map<String, dynamic>>()) {
             if (item['id'] case final int id) {
+              if (item['isAdult'] case final bool flag) {
+                _adultFlags[id] = flag;
+                if (missingAdultFlags.contains(id)) resolvedFlags[id] = flag;
+              }
               _statuses[(type, id)] =
                   item['mediaListEntry']?['status'] as String?;
             }
           }
         });
+        await _store.fillMissingAdultFlags(type, resolvedFlags);
+        if (!isCurrent()) return;
       }
     } on Exception {
       // Local bookmarks and the viewer's cached statuses remain available.
@@ -188,13 +208,20 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: SettingsManager(),
+    builder: (context, _) => _buildScreen(context),
+  );
+
+  Widget _buildScreen(BuildContext context) {
     final colors = context.thadamColors;
+    final settings = SettingsManager();
     final query = _search.text.trim().toLowerCase();
     final visible = _bookmarks
         .where(
           (bookmark) =>
               bookmark.media.type == _type &&
+              settings.allowsMedia(_isAdult(bookmark)) &&
               bookmark.media.title.toLowerCase().contains(query),
         )
         .toList();
@@ -321,6 +348,7 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
                                     bookmark.media.id,
                                   )),
                                   bookmark: bookmark,
+                                  isAdult: _isAdult(bookmark),
                                   statusLabel: _statusLabel(bookmark),
                                   onTap: () => _open(bookmark),
                                 );
@@ -342,7 +370,10 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
                                   leading: SizedBox(
                                     width: 46,
                                     height: 66,
-                                    child: _BookmarkCover(bookmark: bookmark),
+                                    child: _BookmarkCover(
+                                      bookmark: bookmark,
+                                      isAdult: _isAdult(bookmark),
+                                    ),
                                   ),
                                   title: bookmark.media.title,
                                   subtitle: _statusLabel(bookmark),
@@ -369,17 +400,22 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
     final status = _statuses[(_type, bookmark.media.id)];
     return status == null ? null : listEntryStatusLabel(status, _anime);
   }
+
+  bool? _isAdult(Bookmark bookmark) =>
+      _adultFlags[bookmark.media.id] ?? bookmark.media.isAdult;
 }
 
 class _BookmarkCard extends StatelessWidget {
   const _BookmarkCard({
     super.key,
     required this.bookmark,
+    required this.isAdult,
     required this.statusLabel,
     required this.onTap,
   });
 
   final Bookmark bookmark;
+  final bool? isAdult;
   final String? statusLabel;
   final VoidCallback onTap;
 
@@ -391,7 +427,9 @@ class _BookmarkCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(child: _BookmarkCover(bookmark: bookmark)),
+          Expanded(
+            child: _BookmarkCover(bookmark: bookmark, isAdult: isAdult),
+          ),
           const SizedBox(height: 6),
           Text(
             bookmark.media.title,
@@ -413,9 +451,10 @@ class _BookmarkCard extends StatelessWidget {
 }
 
 class _BookmarkCover extends StatelessWidget {
-  const _BookmarkCover({required this.bookmark});
+  const _BookmarkCover({required this.bookmark, required this.isAdult});
 
   final Bookmark bookmark;
+  final bool? isAdult;
 
   @override
   Widget build(BuildContext context) {
@@ -427,20 +466,13 @@ class _BookmarkCover extends StatelessWidget {
     );
     final image = media.coverImage.isEmpty
         ? placeholder
-        : CachedNetworkImage(
+        : ThadamMediaImage(
+            isAdult: isAdult,
             imageUrl: media.coverImage,
             fit: BoxFit.cover,
             placeholder: (_, _) => placeholder,
             errorWidget: (_, _, _) => placeholder,
           );
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(8),
-      child: SettingsManager().blurAdultContent && media.isAdult != false
-          ? ImageFiltered(
-              imageFilter: ui.ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-              child: image,
-            )
-          : image,
-    );
+    return ClipRRect(borderRadius: BorderRadius.circular(8), child: image);
   }
 }

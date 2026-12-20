@@ -6,6 +6,8 @@ import 'package:thadam/features/home/models/home_models.dart';
 import 'package:thadam/features/profile/screens/public_profile_screen.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:thadam/core/settings/settings_manager.dart';
+import 'package:thadam/core/widgets/design/thadam_media_image.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -369,6 +371,15 @@ class _ActivityMediaTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: SettingsManager(),
+      builder: (context, _) => SettingsManager().allowsMedia(media.isAdult)
+          ? _buildTile(context)
+          : const SizedBox.shrink(),
+    );
+  }
+
+  Widget _buildTile(BuildContext context) {
     final colors = context.thadamColors;
     return Material(
       color: colors.surfaceRaised,
@@ -379,7 +390,8 @@ class _ActivityMediaTile extends StatelessWidget {
             ? null
             : ClipRRect(
                 borderRadius: BorderRadius.circular(5),
-                child: CachedNetworkImage(
+                child: ThadamMediaImage(
+                  isAdult: media.isAdult,
                   imageUrl: media.coverImage,
                   width: 30,
                   height: 42,

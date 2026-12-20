@@ -7,6 +7,7 @@ import 'package:thadam/core/widgets/design/thadam_spinner.dart';
 import 'package:thadam/features/auth/services/auth_service.dart';
 import 'package:thadam/features/settings/screens/accounts_settings_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:thadam/core/settings/settings_manager.dart';
 
 import 'activity_card.dart';
 import 'activity_service.dart';
@@ -224,19 +225,22 @@ class _ActivityFeedState extends State<ActivityFeed>
       );
     }
 
-    return _unlikedOnly
-        ? ListenableBuilder(
-            listenable: widget.interactions,
-            builder: (context, _) => _buildFeed(context),
-          )
-        : _buildFeed(context);
+    return ListenableBuilder(
+      listenable: Listenable.merge([
+        SettingsManager(),
+        if (_unlikedOnly) widget.interactions,
+      ]),
+      builder: (context, _) => _buildFeed(context),
+    );
   }
 
   Widget _buildFeed(BuildContext context) {
     final actions = widget.interactions;
+    final settings = SettingsManager();
     final items = [
       for (final post in _posts.values)
-        if (!_unlikedOnly || !actions.likeOf(post.id, false, post.like).liked)
+        if ((post.media == null || settings.allowsMedia(post.media!.isAdult)) &&
+            (!_unlikedOnly || !actions.likeOf(post.id, false, post.like).liked))
           post,
     ];
     final filters = SizedBox(

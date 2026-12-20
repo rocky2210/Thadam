@@ -34,8 +34,7 @@ class ContentSettingsScreen extends StatelessWidget {
                   SettingsSwitchTile(
                     icon: LucideIcons.shield_exclamation_point,
                     title: 'Show Adult Content',
-                    subtitle:
-                        'Include 18+ titles in Browse search and suggestions',
+                    subtitle: 'Include 18+ titles throughout Thadam',
                     value: settings.showAdultContent,
                     onChanged: settings.setShowAdultContent,
                   ),

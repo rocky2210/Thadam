@@ -13,7 +13,8 @@ import 'package:thadam/features/detail/widgets/entity_details.dart';
 import 'package:thadam/features/home/models/home_models.dart';
 import 'package:thadam/features/profile/screens/public_profile_screen.dart';
 import 'package:thadam/features/settings/screens/accounts_settings_screen.dart';
-import 'package:cached_network_image/cached_network_image.dart';
+import 'package:thadam/core/settings/settings_manager.dart';
+import 'package:thadam/core/widgets/design/thadam_media_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -217,7 +218,20 @@ class _NoticeFeedState extends State<_NoticeFeed> {
 
   @override
   Widget build(BuildContext context) {
-    final items = _notices.values.toList(growable: false);
+    return ListenableBuilder(
+      listenable: SettingsManager(),
+      builder: (context, _) => _buildFeed(),
+    );
+  }
+
+  Widget _buildFeed() {
+    final settings = SettingsManager();
+    final items = _notices.values
+        .where((notice) {
+          final media = notice.media;
+          return media == null || settings.allowsMedia(media.isAdult);
+        })
+        .toList(growable: false);
     return Column(
       children: [
         SizedBox(
@@ -299,13 +313,13 @@ class _NoticeFeedState extends State<_NoticeFeed> {
         child: const Text('Could not load notifications. Retry'),
       );
     }
-    if (empty) return const Text('No notifications found.');
     if (_hasMore) {
       return OutlinedButton(
         onPressed: () => _load(),
         child: const Text('Load older notifications'),
       );
     }
+    if (empty) return const Text('No notifications found.');
     return const SizedBox.shrink();
   }
 }
@@ -334,7 +348,8 @@ class _NoticeCard extends StatelessWidget {
     final image = cover != null && cover.isNotEmpty ? cover : notice.avatar;
     final thumbnail = image == null
         ? null
-        : CachedNetworkImage(
+        : ThadamMediaImage(
+            isAdult: notice.media?.isAdult,
             imageUrl: image,
             fit: BoxFit.cover,
             memCacheWidth: 120,

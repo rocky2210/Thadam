@@ -7,6 +7,7 @@ import 'package:thadam/features/auth/services/auth_service.dart';
 class AnilistClient {
   final AuthService _auth;
   final http.Client _http;
+  DateTime? _retryAt;
 
   AnilistClient({required AuthService authService})
     : _auth = authService,
@@ -20,6 +21,9 @@ class AnilistClient {
     String document, {
     Map<String, dynamic>? variables,
   }) async {
+    if (_retryAt case final retryAt? when retryAt.isAfter(DateTime.now())) {
+      throw AnilistRateLimitException(retryAt);
+    }
     final token = _auth.accessToken;
 
     final headers = <String, String>{
@@ -45,18 +49,51 @@ class AnilistClient {
           )
           .timeout(const Duration(seconds: AppConstants.networkTimeoutSeconds));
 
+      if (response.statusCode == 429) _throwRateLimit(response.headers);
       final json = jsonDecode(response.body) as Map<String, dynamic>;
 
       if (json.containsKey('errors')) {
         final errors = json['errors'] as List;
-        throw AnilistException(errors.first['message'] as String);
+        final error = errors.first;
+        final message = error['message'] as String;
+        if (error['status'].toString() == '429' ||
+            message.toLowerCase().startsWith('too many requests')) {
+          _throwRateLimit(response.headers);
+        }
+        throw AnilistException(message);
       }
 
+      if (response.headers['x-ratelimit-remaining'] == '0') {
+        final reset = _resetTime(response.headers);
+        if (reset != null) _rememberRateLimit(reset);
+      }
       return json['data'] as Map<String, dynamic>;
     } catch (e) {
       if (e is AnilistException) rethrow;
       throw AnilistException('Network error: $e');
     }
+  }
+
+  Never _throwRateLimit(Map<String, String> headers) {
+    final now = DateTime.now();
+    final retryAfter = int.tryParse(headers['retry-after'] ?? '');
+    final retryAt = retryAfter != null && retryAfter >= 0
+        ? now.add(Duration(seconds: retryAfter + 1))
+        : _resetTime(headers) ?? now.add(const Duration(minutes: 1));
+    _rememberRateLimit(retryAt);
+    throw AnilistRateLimitException(_retryAt!);
+  }
+
+  DateTime? _resetTime(Map<String, String> headers) {
+    final reset = int.tryParse(headers['x-ratelimit-reset'] ?? '');
+    if (reset == null) return null;
+    final retryAt = DateTime.fromMillisecondsSinceEpoch(reset * 1000);
+    return retryAt.isAfter(DateTime.now()) ? retryAt : null;
+  }
+
+  void _rememberRateLimit(DateTime retryAt) {
+    final prior = _retryAt;
+    if (prior == null || retryAt.isAfter(prior)) _retryAt = retryAt;
   }
 }
 
@@ -66,4 +103,11 @@ class AnilistException implements Exception {
 
   @override
   String toString() => 'AnilistException: $message';
+}
+
+class AnilistRateLimitException extends AnilistException {
+  const AnilistRateLimitException(this.retryAt)
+    : super('AniList is temporarily limiting requests.');
+
+  final DateTime retryAt;
 }

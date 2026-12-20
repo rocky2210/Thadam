@@ -255,11 +255,16 @@ class _CalendarScreenState extends State<CalendarScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: SettingsManager(),
+    builder: (context, _) => _buildCalendar(context),
+  );
+
+  Widget _buildCalendar(BuildContext context) {
     final colors = context.thadamColors;
     final settings = SettingsManager();
     final available = _items.where(
-      (item) => settings.showAdultContent || item.media.isAdult != true,
+      (item) => settings.allowsMedia(item.media.isAdult),
     );
     final matching = available
         .where(

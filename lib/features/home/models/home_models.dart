@@ -85,4 +85,26 @@ class HomeData {
     required this.mostPopular,
     required this.topRated,
   });
+
+  bool get hasTitles =>
+      recommended.isNotEmpty ||
+      trending.isNotEmpty ||
+      popularThisSeason.isNotEmpty ||
+      upcomingNextSeason.isNotEmpty ||
+      mostPopular.isNotEmpty ||
+      topRated.isNotEmpty;
+
+  HomeData filter(bool Function(bool? isAdult) allowsMedia) {
+    List<MediaItem> visible(List<MediaItem> items) =>
+        items.where((item) => allowsMedia(item.isAdult)).toList();
+
+    return HomeData(
+      recommended: visible(recommended),
+      trending: visible(trending),
+      popularThisSeason: visible(popularThisSeason),
+      upcomingNextSeason: visible(upcomingNextSeason),
+      mostPopular: visible(mostPopular),
+      topRated: visible(topRated),
+    );
+  }
 }

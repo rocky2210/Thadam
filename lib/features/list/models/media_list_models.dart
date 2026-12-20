@@ -4,6 +4,7 @@ import 'package:thadam/core/settings/settings_manager.dart';
 class MediaListEntry {
   final String? mediaStatus;
   final bool isPrivate;
+  final bool? isAdult;
   final int id;
   final int mediaId;
   final String
@@ -27,6 +28,7 @@ class MediaListEntry {
   const MediaListEntry({
     this.mediaStatus,
     this.isPrivate = false,
+    this.isAdult,
     required this.id,
     required this.mediaId,
     required this.status,
@@ -68,6 +70,7 @@ class MediaListEntry {
     return MediaListEntry(
       mediaStatus: media['status'] as String?,
       isPrivate: json['private'] == true,
+      isAdult: media['isAdult'] as bool?,
       id: json['id'] as int? ?? 0,
       mediaId: media['id'] as int? ?? 0,
       status: json['status'] as String? ?? 'CURRENT',
@@ -99,6 +102,7 @@ class MediaListEntry {
   }) => MediaListEntry(
     mediaStatus: mediaStatus,
     isPrivate: saved?['private'] as bool? ?? isPrivate,
+    isAdult: isAdult,
     id: id,
     mediaId: mediaId,
     status: saved?['status'] as String? ?? status ?? this.status,

@@ -156,8 +156,8 @@ class SettingsManager extends ChangeNotifier {
   );
 
   // Content
-  final _showAdultContent = BoolSetting(SettingsKeys.showAdultContent, false);
-  final _blurAdultContent = BoolSetting(SettingsKeys.blurAdultContent, true);
+  final _showAdultContent = BoolSetting(SettingsKeys.showAdultContent, true);
+  final _blurAdultContent = BoolSetting(SettingsKeys.blurAdultContent, false);
 
   late final List<SettingValue<Object?>> _all = [
     _activeProvider,
@@ -388,6 +388,7 @@ class SettingsManager extends ChangeNotifier {
   // ─── Content ───────────────────────────────────────────────────────────────
 
   bool get showAdultContent => _showAdultContent.value;
+  bool allowsMedia(bool? isAdult) => showAdultContent || isAdult == false;
   Future<void> setShowAdultContent(bool v) => _apply(_showAdultContent, v);
 
   bool get blurAdultContent => _blurAdultContent.value;

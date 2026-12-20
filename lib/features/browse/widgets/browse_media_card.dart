@@ -1,12 +1,10 @@
 import 'package:thadam/features/streaming/widgets/streaming_service_badges.dart';
-import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:thadam/core/theme/thadam_colors.dart';
 import 'package:thadam/core/theme/app_typography.dart';
 import 'package:thadam/core/motion/app_motion.dart';
-import 'package:thadam/core/settings/settings_manager.dart';
+import 'package:thadam/core/widgets/design/thadam_media_image.dart';
 import 'package:thadam/features/home/models/home_models.dart';
 
 class BrowseMediaCard extends StatelessWidget {
@@ -40,7 +38,6 @@ class BrowseMediaCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.thadamColors;
-    final blur = item.isAdult == true && SettingsManager().blurAdultContent;
     final status = listStatus ?? item.userStatus;
     final isManga = item.type == 'MANGA';
     final statusBadge = switch (status) {
@@ -75,7 +72,8 @@ class BrowseMediaCard extends StatelessWidget {
                 children: [
                   LayoutBuilder(
                     builder: (context, constraints) {
-                      final image = CachedNetworkImage(
+                      return ThadamMediaImage(
+                        isAdult: item.isAdult,
                         imageUrl: item.coverImage,
                         fit: BoxFit.cover,
                         memCacheWidth:
@@ -93,14 +91,6 @@ class BrowseMediaCard extends StatelessWidget {
                             color: colors.textMuted,
                           ),
                         ),
-                      );
-                      if (!blur) return image;
-                      return ImageFiltered(
-                        imageFilter: ui.ImageFilter.blur(
-                          sigmaX: 12,
-                          sigmaY: 12,
-                        ),
-                        child: image,
                       );
                     },
                   ),

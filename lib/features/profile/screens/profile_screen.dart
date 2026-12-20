@@ -120,13 +120,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
             actions: [
               IconButton(
                 style: actionStyle,
-                icon: Icon(LucideIcons.refresh_cw, color: colors.text),
+                icon: Icon(LucideIcons.refresh_cw, color: colors.textMuted),
                 onPressed: _loading ? null : _loadUser,
                 tooltip: 'Refresh profile',
               ),
               IconButton(
                 style: actionStyle,
-                icon: Icon(LucideIcons.settings, color: colors.text),
+                icon: Icon(LucideIcons.settings, color: colors.textMuted),
                 onPressed: () => Navigator.push(
                   context,
                   MaterialPageRoute(builder: (_) => const SettingsHubScreen()),
@@ -509,7 +509,7 @@ class _ProfileShortcut extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
           child: Row(
             children: [
-              Icon(icon, color: colors.text, size: 20),
+              Icon(icon, color: colors.textMuted, size: 20),
               const SizedBox(width: 8),
               Expanded(
                 child: Column(

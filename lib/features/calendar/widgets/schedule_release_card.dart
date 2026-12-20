@@ -1,11 +1,8 @@
-import 'dart:ui' as ui;
-
-import 'package:thadam/core/settings/settings_manager.dart';
+import 'package:thadam/core/widgets/design/thadam_media_image.dart';
 import 'package:thadam/core/theme/thadam_colors.dart';
 import 'package:thadam/core/theme/app_typography.dart';
 import 'package:thadam/features/calendar/models/schedule_models.dart';
 import 'package:thadam/features/streaming/widgets/streaming_service_badges.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:thadam/core/widgets/design/thadam_spinner.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
@@ -172,9 +169,10 @@ class ScheduleReleaseCard extends StatelessWidget {
         child: Icon(LucideIcons.image_off, color: colors.textMuted, size: 18),
       ),
     );
-    Widget cover = url.isEmpty
+    final cover = url.isEmpty
         ? placeholder
-        : CachedNetworkImage(
+        : ThadamMediaImage(
+            isAdult: item.media.isAdult,
             imageUrl: url,
             fit: BoxFit.cover,
             memCacheWidth: (78 * MediaQuery.devicePixelRatioOf(context)).ceil(),
@@ -183,12 +181,6 @@ class ScheduleReleaseCard extends StatelessWidget {
             placeholder: (_, _) => placeholder,
             errorWidget: (_, _, _) => placeholder,
           );
-    if (item.media.isAdult == true && SettingsManager().blurAdultContent) {
-      cover = ImageFiltered(
-        imageFilter: ui.ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-        child: cover,
-      );
-    }
 
     return Stack(
       fit: StackFit.expand,
@@ -227,7 +219,12 @@ class ScheduleReleaseCard extends StatelessWidget {
     );
   }
 
-  Widget _badge(ThadamColors colors, String label, {IconData? icon, Color? tint}) {
+  Widget _badge(
+    ThadamColors colors,
+    String label, {
+    IconData? icon,
+    Color? tint,
+  }) {
     final foreground = tint ?? colors.textMuted;
     return DecoratedBox(
       decoration: BoxDecoration(

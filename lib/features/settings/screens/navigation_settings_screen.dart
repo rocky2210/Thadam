@@ -20,7 +20,14 @@ class NavigationSettingsScreen extends StatelessWidget {
     return ListenableBuilder(
       listenable: settings,
       builder: (context, _) {
-        final pageOrder = settings.navigationOrder;
+        final mangaBaka =
+            settings.activeProvider == AppServiceProvider.mangabaka;
+        final pageOrder = settings.navigationOrder
+            .where((page) => !mangaBaka || page != AppStartPage.calendar)
+            .toList();
+        final start = pageOrder.contains(settings.defaultStartPage)
+            ? settings.defaultStartPage
+            : AppStartPage.home;
         return Scaffold(
           backgroundColor: colors.background,
           appBar: AppBar(
@@ -62,12 +69,14 @@ class NavigationSettingsScreen extends StatelessWidget {
                           SettingsTile(
                             icon: LucideIcons.house,
                             title: 'Start Page',
-                            subtitle: settings.defaultStartPage.label,
+                            subtitle: start.label,
                             onTap: () => showSettingsPicker<AppStartPage>(
                               context,
                               title: 'Start Page',
-                              selected: settings.defaultStartPage,
-                              options: AppStartPage.values,
+                              selected: start,
+                              options: AppStartPage.values
+                                  .where(pageOrder.contains)
+                                  .toList(),
                               label: (page) => page.label,
                               select: settings.setDefaultStartPage,
                             ),
@@ -124,6 +133,14 @@ class NavigationSettingsScreen extends StatelessWidget {
                         final reordered = [...pageOrder];
                         final page = reordered.removeAt(oldIndex);
                         reordered.insert(index, page);
+                        if (mangaBaka) {
+                          reordered.insert(
+                            settings.navigationOrder.indexOf(
+                              AppStartPage.calendar,
+                            ),
+                            AppStartPage.calendar,
+                          );
+                        }
                         settings.setNavigationOrder(reordered);
                       },
                       itemBuilder: (context, index) {

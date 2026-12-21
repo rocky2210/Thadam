@@ -9,12 +9,16 @@ class ThadamListTabBar extends StatelessWidget implements PreferredSizeWidget {
   final List<String> statuses;
   final Map<String, String> statusLabels;
   final Map<String, int>? counts;
+  final Map<String, IconData> icons;
+  final Map<String, Color> tints;
   const ThadamListTabBar({
     super.key,
     required this.controller,
     required this.statuses,
     required this.statusLabels,
     this.counts,
+    this.icons = const {},
+    this.tints = const {},
   });
 
   static const double height = 34;
@@ -52,7 +56,7 @@ class ThadamListTabBar extends StatelessWidget implements PreferredSizeWidget {
                     final weight = (1.0 - (position - i).abs()).clamp(0.0, 1.0);
                     final color = status == 'ALL'
                         ? colors.accent
-                        : colors.forStatus(status);
+                        : tints[status] ?? colors.forStatus(status);
                     final foreground = Color.lerp(
                       colors.textMuted,
                       colors.selectedControlInk(color),
@@ -82,7 +86,11 @@ class ThadamListTabBar extends StatelessWidget implements PreferredSizeWidget {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(_icon(status), size: 14, color: foreground),
+                            Icon(
+                              icons[status] ?? _icon(status),
+                              size: 14,
+                              color: foreground,
+                            ),
                             const SizedBox(width: 5),
                             Text(
                               statusLabels[status] ?? status,

@@ -1,6 +1,7 @@
 import 'package:thadam/core/widgets/thadam_snack_bar.dart';
 import 'package:thadam/core/widgets/design/thadam_spinner.dart';
 import 'package:flutter/material.dart';
+import 'package:thadam/features/mangabaka/account.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:thadam/core/theme/thadam_colors.dart';
@@ -32,6 +33,9 @@ class _AccountsSettingsScreenState extends State<AccountsSettingsScreen> {
       listenable: Listenable.merge([_auth, _settings]),
       builder: (context, _) {
         final activeProvider = _settings.activeProvider;
+        if (activeProvider == AppServiceProvider.mangabaka) {
+          return const MangaBakaAccount();
+        }
         final isAuthenticating = _auth.isAuthenticating;
         final currentAccount = _auth.currentAccount;
         final providerAccounts = _auth.accountsFor(activeProvider.name);
@@ -42,13 +46,14 @@ class _AccountsSettingsScreenState extends State<AccountsSettingsScreen> {
             backgroundColor: colors.background,
             surfaceTintColor: Colors.transparent,
             title: Text(
-              'AniList account',
+              'Accounts',
               style: AppTypography.display(color: colors.text, fontSize: 18),
             ),
           ),
           body: ListView(
             padding: const EdgeInsets.symmetric(vertical: 12),
             children: [
+              const ProviderSelector(),
               // Authenticating banner
               if (isAuthenticating)
                 Container(
@@ -189,7 +194,7 @@ class _AccountsSettingsScreenState extends State<AccountsSettingsScreen> {
               ),
 
               SettingsGroup(
-                title: 'All connected accounts',
+                title: 'Connected AniList accounts',
                 children: [
                   if (_auth.accounts.isEmpty)
                     Padding(
@@ -198,7 +203,7 @@ class _AccountsSettingsScreenState extends State<AccountsSettingsScreen> {
                         vertical: 8,
                       ),
                       child: Text(
-                        'No accounts connected yet across any service.',
+                        'No AniList accounts connected.',
                         style: AppTypography.sans(
                           color: colors.textMuted,
                           fontSize: 13,
@@ -526,13 +531,8 @@ class _AccountsSettingsScreenState extends State<AccountsSettingsScreen> {
     final colors = context.thadamColors;
     final controller = TextEditingController();
 
-    final label = switch (provider) {
-      AppServiceProvider.anilist => 'AniList Token',
-    };
-
-    final hint = switch (provider) {
-      AppServiceProvider.anilist => 'Paste personal access token',
-    };
+    const label = 'AniList Token';
+    const hint = 'Paste personal access token';
 
     showDialog(
       context: context,

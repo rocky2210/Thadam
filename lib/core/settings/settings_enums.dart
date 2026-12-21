@@ -78,14 +78,17 @@ enum TitleLanguage { romaji, english, native }
 enum NavBarStyle { fixed, floating }
 
 enum AppServiceProvider {
-  anilist;
+  anilist,
+  mangabaka;
 
   String get displayName => switch (this) {
     AppServiceProvider.anilist => 'AniList',
+    AppServiceProvider.mangabaka => 'MangaBaka',
   };
 
   IconData get icon => switch (this) {
     AppServiceProvider.anilist => LucideIcons.tv,
+    AppServiceProvider.mangabaka => LucideIcons.book_open,
   };
 }
 

@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:thadam/core/settings/settings_enums.dart';
+import 'package:thadam/features/mangabaka/client.dart';
+import 'package:thadam/features/mangabaka/shell.dart';
 import 'package:flutter/services.dart';
 import 'package:thadam/core/app_bootstrap.dart';
 import 'package:thadam/core/constants/app_constants.dart';
@@ -13,6 +16,7 @@ import 'package:thadam/features/navigation/screens/main_screen.dart';
 
 Future<void> main() async {
   await AppBootstrap.run();
+  await mangaBaka.init();
   runApp(const ThadamApp());
 }
 
@@ -120,7 +124,9 @@ class _ThadamAppState extends State<ThadamApp> {
           themeMode: _themes.materialThemeMode,
           home: AnnotatedRegion<SystemUiOverlayStyle>(
             value: AppTheme.overlayFor(_themes.current),
-            child: MainScreen(key: ValueKey('account-shell-$_shellRevision')),
+            child: settings.activeProvider == AppServiceProvider.mangabaka
+                ? const MangaBakaShell()
+                : MainScreen(key: ValueKey('account-shell-$_shellRevision')),
           ),
         );
       },

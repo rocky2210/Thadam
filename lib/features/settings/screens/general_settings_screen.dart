@@ -42,22 +42,23 @@ class GeneralSettingsScreen extends StatelessWidget {
                   ),
                 ],
               ),
-              SettingsGroup(
-                title: 'STREAMING',
-                children: [
-                  SettingsTile(
-                    icon: LucideIcons.play,
-                    title: 'My Services',
-                    subtitle: '${settings.streamingServices.length} selected',
-                    onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const MyServicesScreen(),
+              if (settings.activeProvider == AppServiceProvider.anilist)
+                SettingsGroup(
+                  title: 'STREAMING',
+                  children: [
+                    SettingsTile(
+                      icon: LucideIcons.play,
+                      title: 'My Services',
+                      subtitle: '${settings.streamingServices.length} selected',
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const MyServicesScreen(),
+                        ),
                       ),
                     ),
-                  ),
-                ],
-              ),
+                  ],
+                ),
               SettingsGroup(
                 title: 'BEHAVIOUR',
                 children: [
@@ -76,13 +77,14 @@ class GeneralSettingsScreen extends StatelessWidget {
                     value: settings.autoFocusBrowseSearch,
                     onChanged: settings.setAutoFocusBrowseSearch,
                   ),
-                  SettingsSwitchTile(
-                    icon: LucideIcons.lightbulb,
-                    title: 'Search Auto-Suggestions',
-                    subtitle: 'Show live suggestions while typing in search',
-                    value: settings.autoSuggestSearch,
-                    onChanged: settings.setAutoSuggestSearch,
-                  ),
+                  if (settings.activeProvider == AppServiceProvider.anilist)
+                    SettingsSwitchTile(
+                      icon: LucideIcons.lightbulb,
+                      title: 'Search Auto-Suggestions',
+                      subtitle: 'Show live suggestions while typing in search',
+                      value: settings.autoSuggestSearch,
+                      onChanged: settings.setAutoSuggestSearch,
+                    ),
                 ],
               ),
             ],

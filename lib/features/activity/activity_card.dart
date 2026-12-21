@@ -1,13 +1,10 @@
+import 'package:thadam/features/activity/activity_layout.dart';
 import 'package:thadam/core/theme/thadam_colors.dart';
 import 'package:thadam/core/widgets/thadam_snack_bar.dart';
 import 'package:thadam/core/widgets/design/thadam_spinner.dart';
 import 'package:thadam/features/detail/screens/media_detail_screen.dart';
-import 'package:thadam/features/home/models/home_models.dart';
 import 'package:thadam/features/profile/screens/public_profile_screen.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:thadam/core/settings/settings_manager.dart';
-import 'package:thadam/core/widgets/design/thadam_media_image.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -97,27 +94,18 @@ class ActivityCard extends StatelessWidget {
   }
 
   Widget _buildStatus(BuildContext context, String status) {
-    final label = Text(
-      [status, if (post.progress case final progress?) progress].join(' '),
-    );
+    final label = Text([status, ?post.progress].join(' '));
     final color = _statusColor(context, status);
     if (color == null) return label;
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: Color.lerp(context.thadamColors.surface, color, 0.24),
-        border: BorderDirectional(start: BorderSide(color: color, width: 3)),
-      ),
-      child: label,
-    );
+    return ActivityStatusBand(color: color, child: label);
   }
 
   @override
   Widget build(BuildContext context) {
     final media = post.media;
     final body = post.text?.trim();
-    return _ActivitySurface(
+    return ActivitySurface(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -137,7 +125,15 @@ class ActivityCard extends StatelessWidget {
           ],
           if (media != null) ...[
             const SizedBox(height: 8),
-            _ActivityMediaTile(media: media),
+            ActivityMediaTile(
+              media: media,
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) =>
+                      MediaDetailScreen(mediaId: media.id, initialItem: media),
+                ),
+              ),
+            ),
           ],
           const SizedBox(height: 6),
           Wrap(
@@ -179,7 +175,7 @@ class ActivityReplyCard extends StatelessWidget {
   final ActivityInteractions interactions;
 
   @override
-  Widget build(BuildContext context) => _ActivitySurface(
+  Widget build(BuildContext context) => ActivitySurface(
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -295,58 +291,27 @@ class _ActivityByline extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.thadamColors;
     final theme = Theme.of(context).textTheme;
-    final date = MaterialLocalizations.of(context);
-    final avatar = author.avatar;
     final target = recipient;
-    final byline = Row(
-      children: [
-        CircleAvatar(
-          radius: 17,
-          backgroundColor: colors.surfaceRaised,
-          backgroundImage: avatar == null || avatar.isEmpty
-              ? null
-              : CachedNetworkImageProvider(avatar, maxWidth: 96),
-          onBackgroundImageError: avatar == null || avatar.isEmpty
-              ? null
-              : (_, _) {},
-          child: avatar == null || avatar.isEmpty
-              ? const Icon(LucideIcons.user, size: 16)
-              : null,
-        ),
-        const SizedBox(width: 9),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(author.name, style: theme.titleSmall),
-              if (target != null)
-                InkWell(
-                  onTap: target.id == null
-                      ? null
-                      : () => PublicProfileScreen.open(
-                          context,
-                          target.id!,
-                          name: target.name,
-                          avatar: target.avatar,
-                        ),
-                  child: Text('To ${target.name}', style: theme.bodySmall),
-                ),
-              Text(
-                '${date.formatShortDate(createdAt)} · '
-                '${date.formatTimeOfDay(TimeOfDay.fromDateTime(createdAt))}',
-                style: theme.bodySmall?.copyWith(color: colors.textMuted),
-              ),
-            ],
-          ),
-        ),
-        if (isPrivate)
-          const Tooltip(
-            message: 'Private message',
-            child: Icon(LucideIcons.lock, size: 16),
-          ),
-      ],
+    final byline = ActivityHeader(
+      name: author.name,
+      avatar: author.avatar,
+      createdAt: createdAt,
+      isPrivate: isPrivate,
+      privateLabel: 'Private message',
+      recipient: target == null
+          ? null
+          : InkWell(
+              onTap: target.id == null
+                  ? null
+                  : () => PublicProfileScreen.open(
+                      context,
+                      target.id!,
+                      name: target.name,
+                      avatar: target.avatar,
+                    ),
+              child: Text('To ${target.name}', style: theme.bodySmall),
+            ),
     );
     final id = author.id;
     return id == null
@@ -357,59 +322,10 @@ class _ActivityByline extends StatelessWidget {
               context,
               id,
               name: author.name,
-              avatar: avatar,
+              avatar: author.avatar,
             ),
             child: byline,
           );
-  }
-}
-
-class _ActivityMediaTile extends StatelessWidget {
-  const _ActivityMediaTile({required this.media});
-
-  final MediaItem media;
-
-  @override
-  Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: SettingsManager(),
-      builder: (context, _) => SettingsManager().allowsMedia(media.isAdult)
-          ? _buildTile(context)
-          : const SizedBox.shrink(),
-    );
-  }
-
-  Widget _buildTile(BuildContext context) {
-    final colors = context.thadamColors;
-    return Material(
-      color: colors.surfaceRaised,
-      borderRadius: BorderRadius.circular(8),
-      child: ListTile(
-        dense: true,
-        leading: media.coverImage.isEmpty
-            ? null
-            : ClipRRect(
-                borderRadius: BorderRadius.circular(5),
-                child: ThadamMediaImage(
-                  isAdult: media.isAdult,
-                  imageUrl: media.coverImage,
-                  width: 30,
-                  height: 42,
-                  memCacheWidth: 96,
-                  fit: BoxFit.cover,
-                  errorWidget: (_, _, _) => const SizedBox(width: 30),
-                ),
-              ),
-        title: Text(media.title, maxLines: 2, overflow: TextOverflow.ellipsis),
-        trailing: const Icon(LucideIcons.chevron_right, size: 16),
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) =>
-                MediaDetailScreen(mediaId: media.id, initialItem: media),
-          ),
-        ),
-      ),
-    );
   }
 }
 
@@ -445,24 +361,4 @@ class _ActivityText extends StatelessWidget {
       );
     },
   );
-}
-
-class _ActivitySurface extends StatelessWidget {
-  const _ActivitySurface({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.thadamColors;
-    return Card(
-      margin: EdgeInsets.zero,
-      color: colors.surface,
-      shape: RoundedRectangleBorder(
-        side: BorderSide(color: colors.border),
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Padding(padding: const EdgeInsets.all(12), child: child),
-    );
-  }
 }

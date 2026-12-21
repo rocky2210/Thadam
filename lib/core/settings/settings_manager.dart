@@ -45,70 +45,30 @@ class SettingsManager extends ChangeNotifier {
     'Google Sans',
   );
 
-  // List styles
-  final _listStyle = EnumSetting(
-    SettingsKeys.listStyle,
-    AppListStyle.compactGrid,
-    AppListStyle.values,
-  );
+  final _aniListLayout = _ProviderLayout('');
+  final _mangaBakaLayout = _ProviderLayout('mangabaka.');
+  _ProviderLayout get _layout => activeProvider == AppServiceProvider.mangabaka
+      ? _mangaBakaLayout
+      : _aniListLayout;
+
+  // AniList-specific layout
   final _animeListStyle = EnumSetting(
     SettingsKeys.animeListStyle,
     AppListStyle.compactGrid,
     AppListStyle.values,
   );
-  final _mangaListStyle = EnumSetting(
-    SettingsKeys.mangaListStyle,
-    AppListStyle.compactGrid,
-    AppListStyle.values,
-  );
-  final _browseListStyle = EnumSetting(
-    SettingsKeys.browseListStyle,
-    AppListStyle.compactGrid,
-    AppListStyle.values,
-  );
-  final _separateListStyles = BoolSetting(
-    SettingsKeys.separateListStyles,
-    false,
-  );
 
   // Grid columns
-  final _gridColumnCount = IntSetting(SettingsKeys.gridColumnCount, 0);
   final _animeGridColumnCount = IntSetting(
     SettingsKeys.animeGridColumnCount,
     0,
   );
-  final _mangaGridColumnCount = IntSetting(
-    SettingsKeys.mangaGridColumnCount,
-    0,
-  );
-  final _browseGridColumnCount = IntSetting(
-    SettingsKeys.browseGridColumnCount,
-    0,
-  );
-  final _separateGridColumnCounts = BoolSetting(
-    SettingsKeys.separateGridColumnCounts,
-    false,
-  );
 
   // General
-  final _defaultStartPage = EnumSetting(
-    SettingsKeys.defaultStartPage,
-    AppStartPage.home,
-    AppStartPage.values,
-  );
-  final _navigationOrder = StringListSetting(
-    SettingsKeys.navigationOrder,
-    const [],
-  );
   final _defaultTitleLanguage = EnumSetting(
     SettingsKeys.defaultTitleLanguage,
     TitleLanguage.romaji,
     TitleLanguage.values,
-  );
-  final _landscapeNavPosition = EnumSetting(
-    SettingsKeys.landscapeNavPosition,
-    LandscapeNavPosition.left,
-    LandscapeNavPosition.values,
   );
   final _showTooltips = BoolSetting(SettingsKeys.showTooltips, true);
   final _autoFocusBrowseSearch = BoolSetting(
@@ -116,11 +76,6 @@ class SettingsManager extends ChangeNotifier {
     false,
   );
   final _autoSuggestSearch = BoolSetting(SettingsKeys.autoSuggestSearch, true);
-  final _navBarStyle = EnumSetting(
-    SettingsKeys.navBarStyle,
-    NavBarStyle.floating,
-    NavBarStyle.values,
-  );
 
   // List customization
   final _scoreFormat = EnumSetting(
@@ -128,31 +83,16 @@ class SettingsManager extends ChangeNotifier {
     ScoreFormat.point10,
     ScoreFormat.values,
   );
-  final _showScoreInList = BoolSetting(SettingsKeys.showScoreInList, true);
-  final _showProgressInList = BoolSetting(
-    SettingsKeys.showProgressInList,
-    true,
-  );
   final _showAiringInList = BoolSetting(SettingsKeys.showAiringInList, true);
-  final _showListTabCounts = BoolSetting(SettingsKeys.showListTabCounts, true);
-  final _showQuickProgress = BoolSetting(SettingsKeys.showQuickProgress, true);
-  final _showRemainingProgress = BoolSetting(
-    SettingsKeys.showRemainingProgress,
-    false,
-  );
+
   final _animeDefaultTab = StringSetting(
     SettingsKeys.animeDefaultTab,
     'CURRENT',
   );
+  final _mangaBakaDefaultTab = StringSetting('mangabaka.defaultTab', 'ALL');
   final _mangaDefaultTab = StringSetting(
     SettingsKeys.mangaDefaultTab,
     'CURRENT',
-  );
-  final _compactGridTitleRows = IntSetting(
-    SettingsKeys.compactGridTitleRows,
-    1,
-    min: 1,
-    max: 3,
   );
 
   // Content
@@ -161,6 +101,8 @@ class SettingsManager extends ChangeNotifier {
 
   late final List<SettingValue<Object?>> _all = [
     _activeProvider,
+    ..._aniListLayout.values,
+    ..._mangaBakaLayout.values,
     _streamingServices,
     _themeMode,
     _darkThemeId,
@@ -168,34 +110,18 @@ class SettingsManager extends ChangeNotifier {
     _accentOverride,
     _displayFontFamily,
     _bodyFontFamily,
-    _listStyle,
     _animeListStyle,
-    _mangaListStyle,
-    _browseListStyle,
-    _separateListStyles,
-    _gridColumnCount,
     _animeGridColumnCount,
-    _mangaGridColumnCount,
-    _browseGridColumnCount,
-    _separateGridColumnCounts,
-    _defaultStartPage,
-    _navigationOrder,
     _defaultTitleLanguage,
-    _landscapeNavPosition,
     _showTooltips,
     _autoFocusBrowseSearch,
     _autoSuggestSearch,
-    _navBarStyle,
     _scoreFormat,
-    _showScoreInList,
-    _showProgressInList,
     _showAiringInList,
-    _showListTabCounts,
-    _showQuickProgress,
-    _showRemainingProgress,
+
     _animeDefaultTab,
     _mangaDefaultTab,
-    _compactGridTitleRows,
+    _mangaBakaDefaultTab,
     _showAdultContent,
     _blurAdultContent,
   ];
@@ -259,21 +185,23 @@ class SettingsManager extends ChangeNotifier {
 
   // ─── List styles ───────────────────────────────────────────────────────────
 
-  AppListStyle get listStyle => _listStyle.value;
-  Future<void> setListStyle(AppListStyle s) => _apply(_listStyle, s);
+  AppListStyle get listStyle => _layout.listStyle.value;
+  Future<void> setListStyle(AppListStyle s) => _apply(_layout.listStyle, s);
 
   AppListStyle get animeListStyle => _animeListStyle.value;
   Future<void> setAnimeListStyle(AppListStyle s) => _apply(_animeListStyle, s);
 
-  AppListStyle get mangaListStyle => _mangaListStyle.value;
-  Future<void> setMangaListStyle(AppListStyle s) => _apply(_mangaListStyle, s);
+  AppListStyle get mangaListStyle => _layout.mangaListStyle.value;
+  Future<void> setMangaListStyle(AppListStyle s) =>
+      _apply(_layout.mangaListStyle, s);
 
-  AppListStyle get browseListStyle => _browseListStyle.value;
+  AppListStyle get browseListStyle => _layout.browseListStyle.value;
   Future<void> setBrowseListStyle(AppListStyle s) =>
-      _apply(_browseListStyle, s);
+      _apply(_layout.browseListStyle, s);
 
-  bool get separateListStyles => _separateListStyles.value;
-  Future<void> setSeparateListStyles(bool v) => _apply(_separateListStyles, v);
+  bool get separateListStyles => _layout.separateListStyles.value;
+  Future<void> setSeparateListStyles(bool v) =>
+      _apply(_layout.separateListStyles, v);
 
   AppListStyle get resolvedAnimeListStyle =>
       separateListStyles ? animeListStyle : listStyle;
@@ -284,24 +212,24 @@ class SettingsManager extends ChangeNotifier {
 
   // ─── Grid columns ──────────────────────────────────────────────────────────
 
-  int get gridColumnCount => _gridColumnCount.value;
-  Future<void> setGridColumnCount(int v) => _apply(_gridColumnCount, v);
+  int get gridColumnCount => _layout.gridColumnCount.value;
+  Future<void> setGridColumnCount(int v) => _apply(_layout.gridColumnCount, v);
 
-  bool get separateGridColumnCounts => _separateGridColumnCounts.value;
+  bool get separateGridColumnCounts => _layout.separateGridColumnCounts.value;
   Future<void> setSeparateGridColumnCounts(bool v) =>
-      _apply(_separateGridColumnCounts, v);
+      _apply(_layout.separateGridColumnCounts, v);
 
   int get animeGridColumnCount => _animeGridColumnCount.value;
   Future<void> setAnimeGridColumnCount(int v) =>
       _apply(_animeGridColumnCount, v);
 
-  int get mangaGridColumnCount => _mangaGridColumnCount.value;
+  int get mangaGridColumnCount => _layout.mangaGridColumnCount.value;
   Future<void> setMangaGridColumnCount(int v) =>
-      _apply(_mangaGridColumnCount, v);
+      _apply(_layout.mangaGridColumnCount, v);
 
-  int get browseGridColumnCount => _browseGridColumnCount.value;
+  int get browseGridColumnCount => _layout.browseGridColumnCount.value;
   Future<void> setBrowseGridColumnCount(int v) =>
-      _apply(_browseGridColumnCount, v);
+      _apply(_layout.browseGridColumnCount, v);
 
   int get resolvedAnimeGridColumnCount =>
       separateGridColumnCounts ? animeGridColumnCount : gridColumnCount;
@@ -312,21 +240,21 @@ class SettingsManager extends ChangeNotifier {
 
   // ─── General ───────────────────────────────────────────────────────────────
 
-  AppStartPage get defaultStartPage => _defaultStartPage.value;
+  AppStartPage get defaultStartPage => _layout.defaultStartPage.value;
   Future<void> setDefaultStartPage(AppStartPage p) =>
-      _apply(_defaultStartPage, p);
+      _apply(_layout.defaultStartPage, p);
 
   List<AppStartPage> get navigationOrder {
     final byName = {for (final page in AppStartPage.values) page.name: page};
     return {
-      for (final name in _navigationOrder.value)
+      for (final name in _layout.navigationOrder.value)
         if (byName[name] case final page?) page,
       ...AppStartPage.values,
     }.toList();
   }
 
   Future<void> setNavigationOrder(List<AppStartPage> pages) => _apply(
-    _navigationOrder,
+    _layout.navigationOrder,
     {...pages, ...AppStartPage.values}.map((page) => page.name).toList(),
   );
 
@@ -334,9 +262,10 @@ class SettingsManager extends ChangeNotifier {
   Future<void> setDefaultTitleLanguage(TitleLanguage l) =>
       _apply(_defaultTitleLanguage, l);
 
-  LandscapeNavPosition get landscapeNavPosition => _landscapeNavPosition.value;
+  LandscapeNavPosition get landscapeNavPosition =>
+      _layout.landscapeNavPosition.value;
   Future<void> setLandscapeNavPosition(LandscapeNavPosition p) =>
-      _apply(_landscapeNavPosition, p);
+      _apply(_layout.landscapeNavPosition, p);
 
   bool get showTooltips => _showTooltips.value;
   Future<void> setShowTooltips(bool v) => _apply(_showTooltips, v);
@@ -348,42 +277,48 @@ class SettingsManager extends ChangeNotifier {
   bool get autoSuggestSearch => _autoSuggestSearch.value;
   Future<void> setAutoSuggestSearch(bool v) => _apply(_autoSuggestSearch, v);
 
-  NavBarStyle get navBarStyle => _navBarStyle.value;
-  Future<void> setNavBarStyle(NavBarStyle v) => _apply(_navBarStyle, v);
+  NavBarStyle get navBarStyle => _layout.navBarStyle.value;
+  Future<void> setNavBarStyle(NavBarStyle v) => _apply(_layout.navBarStyle, v);
 
   // ─── List customization ────────────────────────────────────────────────────
 
   ScoreFormat get scoreFormat => _scoreFormat.value;
   Future<void> setScoreFormat(ScoreFormat f) => _apply(_scoreFormat, f);
 
-  bool get showScoreInList => _showScoreInList.value;
-  Future<void> setShowScoreInList(bool v) => _apply(_showScoreInList, v);
+  bool get showScoreInList => _layout.showScoreInList.value;
+  Future<void> setShowScoreInList(bool v) => _apply(_layout.showScoreInList, v);
 
-  bool get showProgressInList => _showProgressInList.value;
-  Future<void> setShowProgressInList(bool v) => _apply(_showProgressInList, v);
+  bool get showProgressInList => _layout.showProgressInList.value;
+  Future<void> setShowProgressInList(bool v) =>
+      _apply(_layout.showProgressInList, v);
 
   bool get showAiringInList => _showAiringInList.value;
   Future<void> setShowAiringInList(bool v) => _apply(_showAiringInList, v);
 
-  bool get showListTabCounts => _showListTabCounts.value;
-  Future<void> setShowListTabCounts(bool v) => _apply(_showListTabCounts, v);
+  bool get showListTabCounts => _layout.showListTabCounts.value;
+  Future<void> setShowListTabCounts(bool v) =>
+      _apply(_layout.showListTabCounts, v);
 
-  bool get showQuickProgress => _showQuickProgress.value;
-  Future<void> setShowQuickProgress(bool v) => _apply(_showQuickProgress, v);
+  bool get showQuickProgress => _layout.showQuickProgress.value;
+  Future<void> setShowQuickProgress(bool v) =>
+      _apply(_layout.showQuickProgress, v);
 
-  bool get showRemainingProgress => _showRemainingProgress.value;
+  bool get showRemainingProgress => _layout.showRemainingProgress.value;
   Future<void> setShowRemainingProgress(bool v) =>
-      _apply(_showRemainingProgress, v);
+      _apply(_layout.showRemainingProgress, v);
 
   String get animeDefaultTab => _animeDefaultTab.value;
   Future<void> setAnimeDefaultTab(String tab) => _apply(_animeDefaultTab, tab);
 
+  String get mangaBakaDefaultTab => _mangaBakaDefaultTab.value;
+  Future<void> setMangaBakaDefaultTab(String tab) =>
+      _apply(_mangaBakaDefaultTab, tab);
   String get mangaDefaultTab => _mangaDefaultTab.value;
   Future<void> setMangaDefaultTab(String tab) => _apply(_mangaDefaultTab, tab);
 
-  int get compactGridTitleRows => _compactGridTitleRows.value;
+  int get compactGridTitleRows => _layout.compactGridTitleRows.value;
   Future<void> setCompactGridTitleRows(int v) =>
-      _apply(_compactGridTitleRows, v);
+      _apply(_layout.compactGridTitleRows, v);
 
   // ─── Content ───────────────────────────────────────────────────────────────
 
@@ -393,4 +328,110 @@ class SettingsManager extends ChangeNotifier {
 
   bool get blurAdultContent => _blurAdultContent.value;
   Future<void> setBlurAdultContent(bool v) => _apply(_blurAdultContent, v);
+}
+
+/// Preserve the original AniList preference keys while keeping provider
+/// layout choices independent.
+class _ProviderLayout {
+  final String prefix;
+  _ProviderLayout(this.prefix);
+  String key(String name) => '$prefix$name';
+  late final listStyle = EnumSetting(
+    key(SettingsKeys.listStyle),
+    AppListStyle.compactGrid,
+    AppListStyle.values,
+  );
+  late final mangaListStyle = EnumSetting(
+    key(SettingsKeys.mangaListStyle),
+    AppListStyle.compactGrid,
+    AppListStyle.values,
+  );
+  late final browseListStyle = EnumSetting(
+    key(SettingsKeys.browseListStyle),
+    AppListStyle.compactGrid,
+    AppListStyle.values,
+  );
+  late final separateListStyles = BoolSetting(
+    key(SettingsKeys.separateListStyles),
+    false,
+  );
+  late final gridColumnCount = IntSetting(key(SettingsKeys.gridColumnCount), 0);
+  late final mangaGridColumnCount = IntSetting(
+    key(SettingsKeys.mangaGridColumnCount),
+    0,
+  );
+  late final browseGridColumnCount = IntSetting(
+    key(SettingsKeys.browseGridColumnCount),
+    0,
+  );
+  late final separateGridColumnCounts = BoolSetting(
+    key(SettingsKeys.separateGridColumnCounts),
+    false,
+  );
+  late final defaultStartPage = EnumSetting(
+    key(SettingsKeys.defaultStartPage),
+    AppStartPage.home,
+    AppStartPage.values,
+  );
+  late final navigationOrder = StringListSetting(
+    key(SettingsKeys.navigationOrder),
+    const [],
+  );
+  late final navBarStyle = EnumSetting(
+    key(SettingsKeys.navBarStyle),
+    NavBarStyle.floating,
+    NavBarStyle.values,
+  );
+  late final landscapeNavPosition = EnumSetting(
+    key(SettingsKeys.landscapeNavPosition),
+    LandscapeNavPosition.left,
+    LandscapeNavPosition.values,
+  );
+  late final showScoreInList = BoolSetting(
+    key(SettingsKeys.showScoreInList),
+    true,
+  );
+  late final showProgressInList = BoolSetting(
+    key(SettingsKeys.showProgressInList),
+    true,
+  );
+  late final showListTabCounts = BoolSetting(
+    key(SettingsKeys.showListTabCounts),
+    true,
+  );
+  late final showQuickProgress = BoolSetting(
+    key(SettingsKeys.showQuickProgress),
+    true,
+  );
+  late final showRemainingProgress = BoolSetting(
+    key(SettingsKeys.showRemainingProgress),
+    false,
+  );
+  late final compactGridTitleRows = IntSetting(
+    key(SettingsKeys.compactGridTitleRows),
+    1,
+    min: 1,
+    max: 3,
+  );
+
+  List<SettingValue<Object?>> get values => [
+    listStyle,
+    mangaListStyle,
+    browseListStyle,
+    separateListStyles,
+    gridColumnCount,
+    mangaGridColumnCount,
+    browseGridColumnCount,
+    separateGridColumnCounts,
+    defaultStartPage,
+    navigationOrder,
+    navBarStyle,
+    landscapeNavPosition,
+    showScoreInList,
+    showProgressInList,
+    showListTabCounts,
+    showQuickProgress,
+    showRemainingProgress,
+    compactGridTitleRows,
+  ];
 }

@@ -1,3 +1,5 @@
+import 'package:thadam/features/list/models/media_list_models.dart';
+import 'package:thadam/core/settings/settings_manager.dart';
 import 'package:flutter/material.dart';
 import 'package:thadam/core/widgets/derived_layout_builder.dart';
 import 'package:thadam/core/widgets/dynamic_row_height_grid.dart';
@@ -100,7 +102,21 @@ class ListStyleLivePreview extends StatelessWidget {
   }
 
   Widget _item(int index) => MediaListCard(
-    entry: mockAnimeList[index % mockAnimeList.length],
+    entry: SettingsManager().activeProvider == AppServiceProvider.mangabaka
+        ? const MediaListEntry(
+            id: 0,
+            mediaId: 0,
+            status: 'CURRENT',
+            score: 8.8,
+            progress: 19,
+            progressVolumes: 2,
+            repeat: 0,
+            title: 'Black Clover',
+            coverImage: 'assets/images/series_preview_cover.jpg',
+            type: 'MANGA',
+            chapters: 50,
+          )
+        : mockAnimeList[index % mockAnimeList.length],
     style: style,
     padding: const EdgeInsets.symmetric(vertical: 2),
   );

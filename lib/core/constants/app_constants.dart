@@ -5,6 +5,7 @@ class AppConstants {
   AppConstants._();
 
   static const String appName = 'Thadam';
+  static const String appVersion = '2.0.0';
 
   // AniList GraphQL endpoint
   static const String anilistGraphqlUrl = 'https://graphql.anilist.co';

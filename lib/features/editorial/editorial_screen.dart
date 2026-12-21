@@ -2,7 +2,7 @@ import 'package:thadam/core/di/service_locator.dart';
 import 'package:thadam/core/theme/thadam_colors.dart';
 import 'package:thadam/core/widgets/design/thadam_refresh_indicator.dart';
 import 'package:thadam/core/widgets/design/thadam_spinner.dart';
-import 'package:cached_network_image/cached_network_image.dart';
+import 'package:thadam/core/widgets/design/thadam_media_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 
@@ -14,48 +14,71 @@ class EditorialScreen extends StatelessWidget {
   const EditorialScreen({super.key});
 
   @override
+  Widget build(BuildContext context) => EditorialTabs(
+    title: 'News & Articles',
+    feeds: [
+      for (final feed in EditorialFeed.values)
+        EditorialFeedList(
+          label: feed.label,
+          fetch: (page, refresh) => getIt<EditorialService>().fetchPage(
+            feed,
+            page: page,
+            refresh: refresh,
+          ),
+          open: (context, entry) => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => EditorialDetailScreen(feed: feed, entry: entry),
+            ),
+          ),
+        ),
+    ],
+  );
+}
+
+class EditorialTabs extends StatelessWidget {
+  const EditorialTabs({super.key, required this.title, required this.feeds});
+  final String title;
+  final List<EditorialFeedList> feeds;
+  @override
   Widget build(BuildContext context) {
     final colors = context.thadamColors;
     return DefaultTabController(
-      length: EditorialFeed.values.length,
+      length: feeds.length,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('News & Articles'),
+          title: Text(title),
           bottom: TabBar(
             indicatorColor: colors.accent,
             labelColor: colors.accent,
             unselectedLabelColor: colors.textMuted,
-            tabs: [
-              for (final feed in EditorialFeed.values) Tab(text: feed.label),
-            ],
+            tabs: [for (final feed in feeds) Tab(text: feed.label)],
           ),
         ),
-        body: SafeArea(
-          top: false,
-          child: TabBarView(
-            children: [
-              for (final feed in EditorialFeed.values)
-                _EditorialFeedList(feed: feed),
-            ],
-          ),
-        ),
+        body: SafeArea(top: false, child: TabBarView(children: feeds)),
       ),
     );
   }
 }
 
-class _EditorialFeedList extends StatefulWidget {
-  const _EditorialFeedList({required this.feed});
+class EditorialFeedList extends StatefulWidget {
+  const EditorialFeedList({
+    super.key,
+    required this.label,
+    required this.fetch,
+    required this.open,
+  });
 
-  final EditorialFeed feed;
+  final String label;
+  final Future<EditorialPage> Function(int page, bool refresh) fetch;
+  final void Function(BuildContext context, EditorialEntry entry) open;
 
   @override
-  State<_EditorialFeedList> createState() => _EditorialFeedListState();
+  State<EditorialFeedList> createState() => _EditorialFeedListState();
 }
 
-class _EditorialFeedListState extends State<_EditorialFeedList>
-    with AutomaticKeepAliveClientMixin<_EditorialFeedList> {
-  final _service = getIt<EditorialService>();
+class _EditorialFeedListState extends State<EditorialFeedList>
+    with AutomaticKeepAliveClientMixin<EditorialFeedList> {
+  bool _refreshing = false;
   final _entries = <int, EditorialEntry>{};
   var _page = 0;
   var _hasMore = true;
@@ -76,15 +99,12 @@ class _EditorialFeedListState extends State<_EditorialFeedList>
     final page = refresh ? 1 : _page + 1;
     setState(() {
       _loading = true;
+      _refreshing = refresh;
       _failed = false;
     });
 
     try {
-      final result = await _service.fetchPage(
-        widget.feed,
-        page: page,
-        refresh: refresh,
-      );
+      final result = await widget.fetch(page, refresh);
       if (!mounted) return;
       setState(() {
         if (refresh) _entries.clear();
@@ -113,14 +133,16 @@ class _EditorialFeedListState extends State<_EditorialFeedList>
   Widget build(BuildContext context) {
     super.build(context);
     final entries = _entries.values.toList(growable: false);
-    final label = widget.feed.label.toLowerCase();
+    final label = widget.label.toLowerCase();
     return ThadamRefreshIndicator(
       onRefresh: () => _load(refresh: true),
       child: CustomScrollView(
         primary: false,
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
-          if (entries.isEmpty)
+          if (entries.isEmpty &&
+              !(_loading && _refreshing) &&
+              (_page == 0 || !_hasMore))
             SliverFillRemaining(
               hasScrollBody: false,
               child: Center(
@@ -151,37 +173,31 @@ class _EditorialFeedListState extends State<_EditorialFeedList>
                 separatorBuilder: (_, _) => const SizedBox(height: 10),
                 itemBuilder: (context, index) {
                   final entry = entries[index];
-                  return _EditorialCard(
+                  return EditorialCard(
                     entry: entry,
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => EditorialDetailScreen(
-                          feed: widget.feed,
-                          entry: entry,
-                        ),
-                      ),
-                    ),
+                    onTap: () => widget.open(context, entry),
                   );
                 },
               ),
             ),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                child: Center(
-                  child: _loading
-                      ? const ThadamSpinner()
-                      : _hasMore
-                      ? OutlinedButton(
-                          onPressed: () => _load(),
-                          child: Text(
-                            _failed ? 'Retry loading more' : 'Load more',
-                          ),
-                        )
-                      : const SizedBox.shrink(),
+            if (!(_loading && _refreshing))
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  child: Center(
+                    child: _loading
+                        ? const ThadamSpinner()
+                        : _hasMore
+                        ? OutlinedButton(
+                            onPressed: () => _load(),
+                            child: Text(
+                              _failed ? 'Retry loading more' : 'Load more',
+                            ),
+                          )
+                        : const SizedBox.shrink(),
+                  ),
                 ),
               ),
-            ),
           ],
         ],
       ),
@@ -189,8 +205,8 @@ class _EditorialFeedListState extends State<_EditorialFeedList>
   }
 }
 
-class _EditorialCard extends StatelessWidget {
-  const _EditorialCard({required this.entry, required this.onTap});
+class EditorialCard extends StatelessWidget {
+  const EditorialCard({super.key, required this.entry, required this.onTap});
 
   final EditorialEntry entry;
   final VoidCallback onTap;
@@ -218,7 +234,8 @@ class _EditorialCard extends StatelessWidget {
               if (image != null) ...[
                 ClipRRect(
                   borderRadius: BorderRadius.circular(10),
-                  child: CachedNetworkImage(
+                  child: ThadamMediaImage(
+                    isAdult: entry.isAdult,
                     imageUrl: image.toString(),
                     width: 68,
                     height: 78,

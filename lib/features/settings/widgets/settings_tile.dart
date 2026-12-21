@@ -215,3 +215,29 @@ class SettingsSectionHeader extends StatelessWidget {
     );
   }
 }
+
+class ActivePill extends StatelessWidget {
+  const ActivePill({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.thadamColors;
+    return DecoratedBox(
+      decoration: ShapeDecoration(
+        color: colors.accent,
+        shape: const StadiumBorder(),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        child: Text(
+          'Active',
+          style: AppTypography.sans(
+            color: colors.onAccent,
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+    );
+  }
+}

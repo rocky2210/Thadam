@@ -1,3 +1,4 @@
+import 'package:thadam/features/detail/widgets/entry_editor_sheet.dart';
 import 'dart:async';
 
 import 'package:thadam/core/di/service_locator.dart';
@@ -10,7 +11,6 @@ import 'package:thadam/core/widgets/thadam_snack_bar.dart';
 import 'package:thadam/core/widgets/design/thadam_spinner.dart';
 import 'package:thadam/features/list/services/media_list_store.dart';
 import 'package:thadam/features/list/models/custom_list_options.dart';
-import 'package:thadam/core/widgets/design/thadam_media_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 
@@ -350,249 +350,112 @@ class _ListEntryEditorState extends State<ListEntryEditor> {
     final duration = widget.episodeDuration ?? 0;
     final minutes = _progress * duration;
     final media = widget.isAnime ? 'Anime' : 'Manga';
-    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
-    return PopScope(
-      canPop: !_saving,
-      child: Padding(
-        padding: EdgeInsets.only(bottom: keyboard),
-        child: Material(
-          color: colors.background,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-          clipBehavior: Clip.antiAlias,
-          child: Column(
-            children: [
-              const SizedBox(height: 10),
-              Container(
-                width: 36,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: colors.border,
-                  borderRadius: BorderRadius.circular(4),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(18, 8, 8, 6),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        widget.existingEntry == null
-                            ? 'Add to list'
-                            : 'Update entry',
-                        style: AppTypography.display(
-                          color: colors.text,
-                          fontSize: 22,
-                        ),
-                      ),
+    return EntryEditorSheet(
+      title: widget.title,
+      coverUrl: widget.coverUrl,
+      isAdult: widget.isAdult,
+      isAnime: widget.isAnime,
+      total: total,
+      media: media,
+      editing: widget.existingEntry != null,
+      saving: _saving,
+      onSave: _save,
+      onDelete: widget.existingEntry?['id'] == null ? null : _delete,
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(18, 18, 18, 24),
+        children: [
+          _heading('Status'),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final columns =
+                  constraints.maxWidth >= 300 &&
+                      MediaQuery.textScalerOf(context).scale(14) <= 18
+                  ? 2
+                  : 1;
+              return Wrap(
+                spacing: 10,
+                runSpacing: 8,
+                children: [
+                  for (final status in _statuses.entries)
+                    SizedBox(
+                      width:
+                          (constraints.maxWidth - 10 * (columns - 1)) / columns,
+                      child: _statusButton(status.key, status.value, colors),
                     ),
-                    IconButton(
-                      tooltip: 'Close entry editor',
-                      onPressed: _saving ? null : () => Navigator.pop(context),
-                      icon: const Icon(LucideIcons.x),
-                    ),
-                  ],
-                ),
-              ),
-              if (keyboard == 0)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
-                  child: Row(
-                    children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
-                        child: SizedBox(
-                          width: 40,
-                          height: 56,
-                          child: widget.coverUrl.isEmpty
-                              ? ColoredBox(color: colors.surface)
-                              : ThadamMediaImage(
-                                  isAdult: widget.isAdult,
-                                  imageUrl: widget.coverUrl,
-                                  fit: BoxFit.cover,
-                                ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              widget.title,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppTypography.sans(
-                                color: colors.text,
-                                fontSize: 15,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            Text(
-                              total == null
-                                  ? media
-                                  : '$media / $total ${widget.isAnime ? 'episodes' : 'chapters'}',
-                              style: AppTypography.sans(
-                                color: colors.textMuted,
-                                fontSize: 13,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              Divider(height: 1, color: colors.border),
-              Expanded(
-                child: IgnorePointer(
-                  ignoring: _saving,
-                  child: ListView(
-                    padding: const EdgeInsets.fromLTRB(18, 18, 18, 24),
-                    children: [
-                      _heading('Status'),
-                      LayoutBuilder(
-                        builder: (context, constraints) {
-                          final columns =
-                              constraints.maxWidth >= 300 &&
-                                  MediaQuery.textScalerOf(context).scale(14) <=
-                                      18
-                              ? 2
-                              : 1;
-                          return Wrap(
-                            spacing: 10,
-                            runSpacing: 8,
-                            children: [
-                              for (final status in _statuses.entries)
-                                SizedBox(
-                                  width:
-                                      (constraints.maxWidth -
-                                          10 * (columns - 1)) /
-                                      columns,
-                                  child: _statusButton(
-                                    status.key,
-                                    status.value,
-                                    colors,
-                                  ),
-                                ),
-                            ],
-                          );
-                        },
-                      ),
-                      const SizedBox(height: 22),
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: Wrap(
-                          alignment: WrapAlignment.spaceBetween,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          spacing: 10,
-                          runSpacing: 4,
-                          children: [
-                            Text(
-                              widget.isAnime
-                                  ? 'Episodes watched'
-                                  : 'Chapters read',
-                              style: AppTypography.display(
-                                color: colors.text,
-                                fontSize: 16,
-                              ),
-                            ),
-                            if (duration > 0 && widget.isAnime)
-                              Text(
-                                '${minutes ~/ 60}h ${minutes % 60}m watched',
-                                style: AppTypography.sans(
-                                  color: colors.textMuted,
-                                  fontSize: 12,
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                      _progressCard(
-                        _progress,
-                        total,
-                        (value) => setState(() => _progress = value),
-                        onMax: () => setState(() {
-                          _progress = total!;
-                          _status = 'COMPLETED';
-                        }),
-                      ),
-                      if (!widget.isAnime) ...[
-                        const SizedBox(height: 22),
-                        _heading('Volumes read'),
-                        _progressCard(
-                          _volumes,
-                          widget.maxVolumes,
-                          (value) => setState(() => _volumes = value),
-                        ),
-                      ],
-                      const SizedBox(height: 22),
-                      _heading('Your rating'),
-                      _rating(colors),
-                      _customListSection(colors),
-                      const SizedBox(height: 12),
-                      ExpansionTile(
-                        tilePadding: EdgeInsets.zero,
-                        title: Text(
-                          'Details & history',
-                          style: AppTypography.display(
-                            color: colors.text,
-                            fontSize: 17,
-                          ),
-                        ),
-                        children: [_history(colors)],
-                      ),
-                      const SizedBox(height: 16),
-                      _heading('Personal notes'),
-                      TextField(
-                        controller: _notes,
-                        minLines: 3,
-                        maxLines: 6,
-                        maxLength: 6000,
-                        decoration: const InputDecoration(
-                          hintText: 'Write your thoughts about this series',
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              Divider(height: 1, color: colors.border),
-              SafeArea(
-                top: false,
-                minimum: const EdgeInsets.fromLTRB(18, 10, 18, 10),
-                child: Row(
-                  children: [
-                    if (widget.existingEntry?['id'] != null) ...[
-                      IconButton.outlined(
-                        tooltip: 'Remove list entry',
-                        color: colors.error,
-                        onPressed: _saving ? null : _delete,
-                        icon: const Icon(LucideIcons.trash, size: 20),
-                      ),
-                      const SizedBox(width: 12),
-                    ],
-                    Expanded(
-                      child: FilledButton.icon(
-                        style: FilledButton.styleFrom(
-                          minimumSize: const Size(0, 46),
-                        ),
-                        onPressed: _saving ? null : _save,
-                        icon: _saving
-                            ? const ThadamSpinner(size: 16, strokeWidth: 2)
-                            : const Icon(LucideIcons.check, size: 18),
-                        label: Text(
-                          widget.existingEntry == null
-                              ? 'Save to list'
-                              : 'Save changes',
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+                ],
+              );
+            },
           ),
-        ),
+          const SizedBox(height: 22),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 10,
+              runSpacing: 4,
+              children: [
+                Text(
+                  widget.isAnime ? 'Episodes watched' : 'Chapters read',
+                  style: AppTypography.display(
+                    color: colors.text,
+                    fontSize: 16,
+                  ),
+                ),
+                if (duration > 0 && widget.isAnime)
+                  Text(
+                    '${minutes ~/ 60}h ${minutes % 60}m watched',
+                    style: AppTypography.sans(
+                      color: colors.textMuted,
+                      fontSize: 12,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          _progressCard(
+            _progress,
+            total,
+            (value) => setState(() => _progress = value),
+            onMax: () => setState(() {
+              _progress = total!;
+              _status = 'COMPLETED';
+            }),
+          ),
+          if (!widget.isAnime) ...[
+            const SizedBox(height: 22),
+            _heading('Volumes read'),
+            _progressCard(
+              _volumes,
+              widget.maxVolumes,
+              (value) => setState(() => _volumes = value),
+            ),
+          ],
+          const SizedBox(height: 22),
+          _heading('Your rating'),
+          _rating(colors),
+          _customListSection(colors),
+          const SizedBox(height: 12),
+          ExpansionTile(
+            tilePadding: EdgeInsets.zero,
+            title: Text(
+              'Details & history',
+              style: AppTypography.display(color: colors.text, fontSize: 17),
+            ),
+            children: [_history(colors)],
+          ),
+          const SizedBox(height: 16),
+          _heading('Personal notes'),
+          TextField(
+            controller: _notes,
+            minLines: 3,
+            maxLines: 6,
+            maxLength: 6000,
+            decoration: const InputDecoration(
+              hintText: 'Write your thoughts about this series',
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -608,170 +471,29 @@ class _ListEntryEditorState extends State<ListEntryEditor> {
     ),
   );
 
-  Widget _statusButton(String status, IconData icon, ThadamColors colors) {
-    final selected = _status == status;
-    return Semantics(
-      selected: selected,
-      child: OutlinedButton(
-        onPressed: () => setState(() => _status = status),
-        style: OutlinedButton.styleFrom(
-          foregroundColor: selected ? colors.forStatus(status) : colors.text,
-          textStyle: AppTypography.sans(
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-          ),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
-          backgroundColor: selected
-              ? colors.forStatus(status).withValues(alpha: .17)
-              : Colors.transparent,
-          side: BorderSide(
-            color: selected ? colors.forStatus(status) : colors.border,
-          ),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-          minimumSize: const Size(0, 46),
-        ),
-        child: Row(
-          children: [
-            Icon(
-              icon,
-              size: 16,
-              color: selected ? colors.forStatus(status) : colors.textMuted,
-            ),
-            const SizedBox(width: 8),
-            Flexible(child: Text(listEntryStatusLabel(status, widget.isAnime))),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _card(Widget child) {
-    final colors = context.thadamColors;
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        border: Border.all(color: colors.border),
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: child,
-    );
-  }
-
+  Widget _statusButton(String status, IconData icon, ThadamColors colors) =>
+      entryStatusButton(
+        colors,
+        listEntryStatusLabel(status, widget.isAnime),
+        icon,
+        colors.forStatus(status),
+        _status == status,
+        () => setState(() => _status = status),
+      );
+  Widget _card(Widget child) => entryPanel(context, child);
   Widget _progressCard(
     int value,
     int? total,
     ValueChanged<int> onChange, {
     VoidCallback? onMax,
-  }) {
-    final colors = context.thadamColors;
-    final knownTotal = total != null && total > 0;
-    final limit = knownTotal && total >= value
-        ? total
-        : (knownTotal ? value : 1 << 31);
-    void adjust(int step) => onChange((value + step).clamp(0, limit).toInt());
-    ButtonStyle buttonStyle(OutlinedBorder shape, Size size) =>
-        OutlinedButton.styleFrom(
-          shape: shape,
-          minimumSize: size,
-          padding: const EdgeInsets.symmetric(horizontal: 6),
-          textStyle: AppTypography.sans(
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-          ),
-          foregroundColor: colors.text,
-          disabledForegroundColor: colors.textMuted.withValues(alpha: .55),
-        ).copyWith(
-          side: WidgetStateProperty.resolveWith(
-            (states) => BorderSide(
-              color: states.contains(WidgetState.disabled)
-                  ? colors.border.withValues(alpha: .48)
-                  : colors.border,
-            ),
-          ),
-        );
-    final rounded = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(8),
-    );
-    final stepStyle = buttonStyle(rounded, const Size(0, 42));
-    final unitStyle = buttonStyle(const CircleBorder(), const Size.square(46));
-
-    Widget stepButton(int step) => Expanded(
-      child: OutlinedButton(
-        style: stepStyle,
-        onPressed: (step < 0 ? value > 0 : value < limit)
-            ? () => adjust(step)
-            : null,
-        child: Text(step > 0 ? '+$step' : '$step'),
-      ),
-    );
-
-    Widget unitButton(int step, String label, IconData icon) => Tooltip(
-      message: label,
-      child: OutlinedButton(
-        style: unitStyle,
-        onPressed: (step < 0 ? value > 0 : value < limit)
-            ? () => adjust(step)
-            : null,
-        child: Icon(icon, size: 20),
-      ),
-    );
-
-    return _card(
-      Column(
-        children: [
-          Row(
-            children: [
-              stepButton(-10),
-              const SizedBox(width: 6),
-              stepButton(-5),
-              const Spacer(),
-              stepButton(5),
-              const SizedBox(width: 6),
-              stepButton(10),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              unitButton(-1, 'Decrease progress', LucideIcons.minus),
-              Expanded(
-                child: Column(
-                  children: [
-                    Text(
-                      knownTotal ? '$value / $total' : '$value',
-                      textAlign: TextAlign.center,
-                      style: AppTypography.display(
-                        color: colors.text,
-                        fontSize: 26,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    if (knownTotal)
-                      OutlinedButton(
-                        style: buttonStyle(rounded, const Size(48, 32)),
-                        onPressed: onMax ?? () => onChange(total),
-                        child: const Text('Max'),
-                      ),
-                  ],
-                ),
-              ),
-              unitButton(1, 'Increase progress', LucideIcons.plus),
-            ],
-          ),
-          if (knownTotal) ...[
-            const SizedBox(height: 12),
-            LinearProgressIndicator(
-              minHeight: 4,
-              borderRadius: BorderRadius.circular(6),
-              value: (value / total).clamp(0.0, 1.0),
-              color: colors.forStatus(_status),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
+  }) => entryProgress(
+    context,
+    value,
+    total,
+    (n) => onChange(n.toInt()),
+    context.thadamColors.forStatus(_status),
+    onMax: onMax,
+  );
 
   Widget _rating(ThadamColors colors) {
     final (max, divisions) = switch (SettingsManager().scoreFormat) {

@@ -1,3 +1,5 @@
+import 'package:thadam/core/constants/app_constants.dart';
+import 'package:thadam/features/settings/screens/about_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:thadam/core/settings/settings_enums.dart';
 import 'package:thadam/core/settings/settings_manager.dart';
@@ -50,7 +52,11 @@ class SettingsHubScreen extends StatelessWidget {
               SettingsTile(
                 icon: LucideIcons.settings,
                 title: 'General',
-                subtitle: 'Default language, tooltips, search behavior',
+                subtitle:
+                    SettingsManager().activeProvider ==
+                        AppServiceProvider.mangabaka
+                    ? 'Title language and tooltips'
+                    : 'Default language, tooltips, search behavior',
                 onTap: () => Navigator.push(
                   context,
                   MaterialPageRoute(
@@ -72,7 +78,11 @@ class SettingsHubScreen extends StatelessWidget {
               SettingsTile(
                 icon: LucideIcons.layout_grid,
                 title: 'List Customization',
-                subtitle: 'Grid styles, progress bars, scoring, airing tags',
+                subtitle:
+                    SettingsManager().activeProvider ==
+                        AppServiceProvider.mangabaka
+                    ? 'Grid styles, reading progress and scoring'
+                    : 'Grid styles, progress bars, scoring, airing tags',
                 onTap: () => Navigator.push(
                   context,
                   MaterialPageRoute(
@@ -130,8 +140,12 @@ class SettingsHubScreen extends StatelessWidget {
             children: [
               SettingsTile(
                 icon: LucideIcons.info,
-                title: 'Thadam',
-                subtitle: 'Version 1.0.0 • AniList and MangaBaka',
+                title: 'About Thadam',
+                subtitle:
+                    'Version ${AppConstants.appVersion} • ${SettingsManager().activeProvider.displayName}',
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(builder: (_) => const AboutScreen()),
+                ),
               ),
             ],
           ),

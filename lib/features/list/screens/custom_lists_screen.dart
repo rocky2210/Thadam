@@ -18,6 +18,7 @@ import 'package:thadam/features/list/models/media_list_models.dart';
 import 'package:thadam/features/list/services/anime_list_service.dart';
 import 'package:thadam/features/list/services/manga_list_service.dart';
 import 'package:thadam/features/list/services/media_list_store.dart';
+import 'package:thadam/features/list/widgets/list_back_to_top_button.dart';
 import 'package:thadam/features/list/widgets/media_list_card.dart';
 import 'package:thadam/features/list/widgets/thadam_list_tab_bar.dart';
 
@@ -56,7 +57,44 @@ class _CustomListsScreenState extends State<CustomListsScreen>
   final _errors = <bool>{};
   final _searchController = TextEditingController();
   final _searchFocus = FocusNode();
-  late final _tabs = TabController(length: _statuses.length, vsync: this);
+  int get _defaultTabIndex {
+    final settings = SettingsManager();
+    final status = _isAnime
+        ? settings.animeDefaultTab
+        : settings.mangaDefaultTab;
+    return _statuses.indexOf(status).clamp(0, _statuses.length - 1);
+  }
+
+  late final _tabs = TabController(
+    length: _statuses.length,
+    vsync: this,
+    initialIndex: _defaultTabIndex,
+  );
+  final _scrollControllers = <String, ScrollController>{};
+  bool _showScrollToTop = false;
+
+  ScrollController get _activeScroll =>
+      _scrollControllers[_statuses[_tabs.index]]!;
+
+  void _updateScrollButton() {
+    if (!mounted) return;
+    final controller = _activeScroll;
+    final visible = controller.positions.length == 1 && controller.offset > 240;
+    if (visible != _showScrollToTop) {
+      setState(() => _showScrollToTop = visible);
+    }
+  }
+
+  void _scrollToTop() {
+    final controller = _activeScroll;
+    if (controller.positions.length != 1) return;
+    controller.animateTo(
+      0,
+      duration: const Duration(milliseconds: 320),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
   late bool _isAnime = widget.isAnime;
   String? _listName;
   bool _searchOpen = false;
@@ -65,6 +103,15 @@ class _CustomListsScreenState extends State<CustomListsScreen>
   @override
   void initState() {
     super.initState();
+    for (final status in _statuses) {
+      _scrollControllers[status] = ScrollController(
+        // Restoring a collection's saved offset does not emit a scroll event.
+        onAttach: (_) => WidgetsBinding.instance.addPostFrameCallback(
+          (_) => _updateScrollButton(),
+        ),
+      )..addListener(_updateScrollButton);
+    }
+    _tabs.addListener(_updateScrollButton);
     final initial = widget.initialCollection;
     if (initial != null && initial.customLists.isNotEmpty) {
       _collections[_isAnime] = initial;
@@ -75,6 +122,9 @@ class _CustomListsScreenState extends State<CustomListsScreen>
   @override
   void dispose() {
     _tabs.dispose();
+    for (final controller in _scrollControllers.values) {
+      controller.dispose();
+    }
     _searchController.dispose();
     _searchFocus.dispose();
     super.dispose();
@@ -158,7 +208,7 @@ class _CustomListsScreenState extends State<CustomListsScreen>
     setState(() {
       _isAnime = isAnime;
       _listName = null;
-      _tabs.index = 0;
+      _tabs.index = _defaultTabIndex;
     });
     if (!_collections.containsKey(isAnime)) _refresh();
   }
@@ -251,6 +301,7 @@ class _CustomListsScreenState extends State<CustomListsScreen>
       key: PageStorageKey((_isAnime, _listName, status)),
       onRefresh: _refresh,
       child: _results(
+        _scrollControllers[status]!,
         visible[status] ?? const [],
         style,
         columns,
@@ -266,6 +317,11 @@ class _CustomListsScreenState extends State<CustomListsScreen>
 
     return Scaffold(
       backgroundColor: colors.background,
+      floatingActionButton: ListBackToTopButton(
+        visible: groups.isNotEmpty && _showScrollToTop,
+        onPressed: _scrollToTop,
+        heroTag: 'custom-lists-scroll-top',
+      ),
       appBar: AppBar(
         backgroundColor: colors.background,
         surfaceTintColor: Colors.transparent,
@@ -397,6 +453,7 @@ class _CustomListsScreenState extends State<CustomListsScreen>
   }
 
   Widget _results(
+    ScrollController controller,
     List<MediaListEntry> entries,
     AppListStyle style,
     int columns, {
@@ -405,7 +462,7 @@ class _CustomListsScreenState extends State<CustomListsScreen>
     const physics = AlwaysScrollableScrollPhysics();
     if (entries.isEmpty) {
       return ListView(
-        primary: false,
+        controller: controller,
         physics: physics,
         padding: const EdgeInsets.all(24),
         children: [
@@ -425,7 +482,7 @@ class _CustomListsScreenState extends State<CustomListsScreen>
 
     if (style.isGrid) {
       return GridView.builder(
-        primary: false,
+        controller: controller,
         physics: physics,
         padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
         gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
@@ -439,7 +496,7 @@ class _CustomListsScreenState extends State<CustomListsScreen>
       );
     }
     return ListView.builder(
-      primary: false,
+      controller: controller,
       physics: physics,
       padding: const EdgeInsets.fromLTRB(0, 4, 0, 24),
       itemCount: entries.length,

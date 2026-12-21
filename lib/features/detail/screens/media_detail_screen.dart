@@ -1,3 +1,4 @@
+import 'package:thadam/features/detail/widgets/detail_header.dart';
 import 'dart:async';
 
 import 'package:thadam/features/detail/widgets/list_entry_editor.dart';
@@ -556,37 +557,6 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
   bool? get _isAdultMedia =>
       (_media?['isAdult'] as bool?) ?? widget.initialItem?.isAdult;
 
-  Widget _headerCover(ThadamColors colors, String coverUrl) {
-    final tag = widget.coverHeroTag;
-    final cover = Container(
-      width: 104,
-      height: 148,
-      padding: const EdgeInsets.all(2),
-      decoration: BoxDecoration(
-        color: colors.surfaceRaised,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: colors.accent.withValues(alpha: .65)),
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(13),
-        child: coverUrl.isNotEmpty
-            ? ThadamMediaImage(
-                isAdult: _isAdultMedia,
-                imageUrl: coverUrl,
-                fit: BoxFit.cover,
-                fadeInDuration: tag == null
-                    ? const Duration(milliseconds: 500)
-                    : Duration.zero,
-              )
-            : Icon(
-                _isAnime ? LucideIcons.film : LucideIcons.book_open,
-                color: colors.textMuted,
-              ),
-      ),
-    );
-    return tag == null ? cover : Hero(tag: tag, child: cover);
-  }
-
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: SettingsManager(),
@@ -782,40 +752,11 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
                             launchUrl(Uri.parse(m!['siteUrl'] as String)),
                       ),
                   ],
-                  flexibleSpace: FlexibleSpaceBar(
-                    background: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        if (bannerUrl != null)
-                          ThadamMediaImage(
-                            isAdult: _isAdultMedia,
-                            imageUrl: bannerUrl as String,
-                            fit: BoxFit.cover,
-                          )
-                        else if (coverUrl.isNotEmpty)
-                          ThadamMediaImage(
-                            isAdult: _isAdultMedia,
-                            imageUrl: coverUrl,
-                            fit: BoxFit.cover,
-                          )
-                        else
-                          Container(color: colors.surfaceRaised),
-                        // Gradient scrim
-                        Container(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: [
-                                Colors.black.withValues(alpha: 0.3),
-                                colors.background.withValues(alpha: 0.8),
-                                colors.background,
-                              ],
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+                  flexibleSpace: detailBanner(
+                    colors,
+                    coverUrl,
+                    adult: _isAdultMedia,
+                    bannerUrl: bannerUrl as String?,
                   ),
                 ),
 
@@ -826,7 +767,13 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _headerCover(colors, coverUrl),
+                        detailCover(
+                          colors,
+                          coverUrl,
+                          adult: _isAdultMedia,
+                          anime: _isAnime,
+                          tag: widget.coverHeroTag,
+                        ),
                         const SizedBox(width: 16),
                         Expanded(
                           child: Column(
@@ -862,14 +809,14 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
                                 runSpacing: 6,
                                 children: [
                                   if (rating case final num score)
-                                    _headerBadge(
+                                    detailBadge(
                                       colors,
                                       (score / 10).toStringAsFixed(1),
                                       colors.star,
                                       LucideIcons.star,
                                     ),
                                   if (status case final String mediaStatus)
-                                    _headerBadge(
+                                    detailBadge(
                                       colors,
                                       _displayEnum(mediaStatus)!,
                                       switch (mediaStatus) {
@@ -910,29 +857,10 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
                   ),
                   sliver: SliverPersistentHeader(
                     pinned: true,
-                    delegate: _SliverTabBarDelegate(
-                      tabBar: TabBar(
-                        controller: _detailTabController,
-                        isScrollable: true,
-                        tabAlignment: TabAlignment.start,
-                        dividerColor: colors.border,
-                        indicatorColor: colors.accent,
-                        indicator: null,
-                        indicatorSize: TabBarIndicatorSize.label,
-                        labelColor: colors.accent,
-                        unselectedLabelColor: colors.textMuted,
-                        labelStyle: AppTypography.sans(
-                          color: colors.accent,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                        ),
-                        unselectedLabelStyle: AppTypography.sans(
-                          color: colors.textMuted,
-                          fontSize: 14,
-                        ),
-                        tabs: _tabs.map((tab) => Tab(text: tab)).toList(),
-                      ),
-                      backgroundColor: colors.background,
+                    delegate: detailTabs(
+                      colors,
+                      _tabs,
+                      controller: _detailTabController,
                     ),
                   ),
                 ),
@@ -1184,39 +1112,6 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
           ),
         ),
     ];
-  }
-
-  Widget _headerBadge(
-    ThadamColors colors,
-    String label,
-    Color tint,
-    IconData icon,
-  ) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-      decoration: BoxDecoration(
-        color: tint.withValues(alpha: .12),
-        border: Border.all(color: tint.withValues(alpha: .42)),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 12, color: tint),
-          const SizedBox(width: 5),
-          Flexible(
-            child: Text(
-              label,
-              style: AppTypography.sans(
-                color: colors.isDark ? tint : colors.text,
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
   }
 
   String _titleFrom(Map<String, dynamic>? titles) {
@@ -3322,41 +3217,5 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
               ),
       ),
     );
-  }
-}
-
-class _SliverTabBarDelegate extends SliverPersistentHeaderDelegate {
-  final TabBar tabBar;
-  final Color backgroundColor;
-
-  const _SliverTabBarDelegate({
-    required this.tabBar,
-    required this.backgroundColor,
-  });
-
-  @override
-  double get minExtent => tabBar.preferredSize.height + 12;
-
-  @override
-  double get maxExtent => tabBar.preferredSize.height + 12;
-
-  @override
-  Widget build(
-    BuildContext context,
-    double shrinkOffset,
-    bool overlapsContent,
-  ) {
-    return Container(
-      color: backgroundColor,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      alignment: Alignment.centerLeft,
-      child: tabBar,
-    );
-  }
-
-  @override
-  bool shouldRebuild(_SliverTabBarDelegate oldDelegate) {
-    return tabBar != oldDelegate.tabBar ||
-        backgroundColor != oldDelegate.backgroundColor;
   }
 }

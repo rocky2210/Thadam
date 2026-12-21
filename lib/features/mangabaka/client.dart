@@ -38,7 +38,30 @@ class MangaBakaClient extends ChangeNotifier {
     aOptions: AndroidOptions(migrateWithBackup: true, resetOnError: false),
   );
   final _http = http.Client();
-  final revision = ValueNotifier(0);
+  final stackRevisions = ValueNotifier((saved: 0, followed: 0));
+  final revision = ValueNotifier<({int id, Json? changes})?>(null);
+
+  void entryChanged(int id, Json? changes) {
+    // Keep only display data in the notification. Notes stay in the editor.
+    revision.value = (
+      id: id,
+      changes: changes == null
+          ? null
+          : <String, dynamic>{
+              for (final key in [
+                'state',
+                'progress_chapter',
+                'progress_volume',
+                'number_of_rereads',
+                'rating',
+                'is_private',
+                'lists',
+              ])
+                if (changes.containsKey(key)) key: changes[key],
+            },
+    );
+  }
+
   Json? _session;
   Future<void>? _refreshing;
   bool _exchanging = false;
@@ -99,7 +122,7 @@ class MangaBakaClient extends ChangeNotifier {
         'client_id': _clientId,
         'redirect_uri': _redirect,
         'scope':
-            'openid profile offline_access library.read library.write stack.read',
+            'openid profile offline_access library.read library.write stack.read stack.write',
         'state': state,
         'code_challenge_method': 'S256',
         'code_challenge': base64Url
@@ -184,6 +207,7 @@ class MangaBakaClient extends ChangeNotifier {
   Future<void> _clearSession() async {
     _session = null;
     generation++;
+    revision.value = null;
     notifyListeners();
     await _storage.delete(key: _sessionKey);
   }
@@ -268,6 +292,11 @@ class MangaBakaClient extends ChangeNotifier {
           ));
         }
         continue;
+      }
+      if (code == 403 &&
+          path.startsWith('/v2/my/stacks/votes/') &&
+          response.body.contains('"stack_locked"')) {
+        throw const MangaBakaError('Voting is locked for this stack.');
       }
       if (code < 200 || code >= 300) {
         throw MangaBakaError(switch (code) {

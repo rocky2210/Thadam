@@ -1,46 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
-import 'package:thadam/core/settings/settings_manager.dart';
-import 'package:thadam/core/settings/settings_enums.dart';
 import 'package:thadam/core/theme/thadam_colors.dart';
 import 'package:thadam/features/settings/widgets/settings_tile.dart';
-import 'package:thadam/features/settings/screens/accounts_settings_screen.dart';
+import 'package:thadam/features/settings/widgets/account_picker.dart';
 import 'client.dart';
-
-class ProviderSelector extends StatelessWidget {
-  const ProviderSelector({super.key});
-  @override
-  Widget build(BuildContext context) {
-    final settings = SettingsManager();
-    return SettingsGroup(
-      title: 'ACTIVE PROVIDER',
-      children: [
-        for (final provider in AppServiceProvider.values)
-          SettingsTile(
-            icon: provider.icon,
-            title: provider.displayName,
-            subtitle: settings.activeProvider == provider
-                ? 'Active'
-                : 'Switch to ${provider.displayName}',
-            onTap: () {
-              if (settings.activeProvider == provider) return;
-              final navigator = Navigator.of(context);
-              settings.setActiveProvider(provider);
-              navigator.popUntil((route) => route.isFirst);
-              if (provider == AppServiceProvider.mangabaka &&
-                  !mangaBaka.connected) {
-                navigator.push(
-                  MaterialPageRoute(
-                    builder: (_) => const AccountsSettingsScreen(),
-                  ),
-                );
-              }
-            },
-          ),
-      ],
-    );
-  }
-}
 
 class MangaBakaAccount extends StatelessWidget {
   const MangaBakaAccount({super.key});
@@ -53,7 +16,7 @@ class MangaBakaAccount extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.symmetric(vertical: 12),
         children: [
-          const ProviderSelector(),
+          ProviderSelector(onConnect: mangaBaka.signIn),
           SettingsGroup(
             title: 'MANGABAKA ACCOUNT',
             children: [

@@ -1,3 +1,4 @@
+import 'package:thadam/features/settings/widgets/account_picker.dart';
 import 'package:thadam/core/widgets/thadam_snack_bar.dart';
 import 'package:thadam/core/widgets/design/thadam_spinner.dart';
 import 'package:flutter/material.dart';
@@ -53,7 +54,11 @@ class _AccountsSettingsScreenState extends State<AccountsSettingsScreen> {
           body: ListView(
             padding: const EdgeInsets.symmetric(vertical: 12),
             children: [
-              const ProviderSelector(),
+              ProviderSelector(
+                onConnect: () {
+                  if (!isAuthenticating) _showConnectOptions(activeProvider);
+                },
+              ),
               // Authenticating banner
               if (isAuthenticating)
                 Container(
@@ -193,32 +198,6 @@ class _AccountsSettingsScreenState extends State<AccountsSettingsScreen> {
                 ],
               ),
 
-              SettingsGroup(
-                title: 'Connected AniList accounts',
-                children: [
-                  if (_auth.accounts.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 20,
-                        vertical: 8,
-                      ),
-                      child: Text(
-                        'No AniList accounts connected.',
-                        style: AppTypography.sans(
-                          color: colors.textMuted,
-                          fontSize: 13,
-                        ),
-                      ),
-                    )
-                  else
-                    ..._auth.accounts.map((acc) {
-                      final isCurrent =
-                          currentAccount?.id == acc.id &&
-                          currentAccount?.provider == acc.provider;
-                      return _buildAccountCard(acc, isCurrent);
-                    }),
-                ],
-              ),
               const SizedBox(height: 24),
             ],
           ),
@@ -242,7 +221,7 @@ class _AccountsSettingsScreenState extends State<AccountsSettingsScreen> {
                     width: 44,
                     height: 44,
                     fit: BoxFit.cover,
-                    errorWidget: (_, __, ___) =>
+                    errorWidget: (_, _, _) =>
                         _avatarPlaceholder(colors, account.name),
                   )
                 : _avatarPlaceholder(colors, account.name),
@@ -266,46 +245,9 @@ class _AccountsSettingsScreenState extends State<AccountsSettingsScreen> {
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                    const SizedBox(width: 6),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: colors.surfaceRaised,
-                        borderRadius: BorderRadius.circular(4),
-                        border: Border.all(
-                          color: colors.border.withValues(alpha: 0.5),
-                        ),
-                      ),
-                      child: Text(
-                        account.providerDisplayName.toUpperCase(),
-                        style: AppTypography.display(
-                          color: colors.textMuted,
-                          fontSize: 9,
-                        ),
-                      ),
-                    ),
                     if (isActive) ...[
-                      const SizedBox(width: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: colors.accent.withValues(alpha: 0.2),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          'ACTIVE',
-                          style: AppTypography.display(
-                            color: colors.accent,
-                            fontSize: 10,
-                          ),
-                        ),
-                      ),
+                      const SizedBox(width: 8),
+                      const ActivePill(),
                     ],
                   ],
                 ),

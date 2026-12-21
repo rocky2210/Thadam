@@ -4,6 +4,51 @@ import 'package:thadam/core/constants/app_constants.dart';
 import 'package:thadam/core/theme/thadam_colors.dart';
 import 'package:thadam/core/theme/app_typography.dart';
 
+class ProfileShortcutGrid extends StatelessWidget {
+  const ProfileShortcutGrid({super.key, required this.shortcuts});
+
+  final List<(IconData, String, String, Widget)> shortcuts;
+
+  @override
+  Widget build(BuildContext context) {
+    assert(shortcuts.length == 4);
+    Widget cell(int index) {
+      final (icon, title, subtitle, destination) = shortcuts[index];
+      return Expanded(
+        child: ProfileShortcut(
+          icon: icon,
+          title: title,
+          subtitle: subtitle,
+          onTap: () => Navigator.of(
+            context,
+          ).push(MaterialPageRoute<void>(builder: (_) => destination)),
+        ),
+      );
+    }
+
+    // Measure the tallest shortcut once for both rows, including wrapped text.
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: IntrinsicHeight(
+        child: Row(
+          spacing: 8,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var column = 0; column < 2; column++)
+              Expanded(
+                child: Column(
+                  spacing: 8,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [cell(column), cell(column + 2)],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class ProfileShortcut extends StatelessWidget {
   const ProfileShortcut({
     super.key,

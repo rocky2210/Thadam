@@ -1,5 +1,24 @@
+import 'dart:math' as math;
+import 'package:thadam/features/profile/widgets/profile_media_summaries.dart';
+import 'package:thadam/features/home/widgets/home_layout.dart';
+import 'package:thadam/features/editorial/editorial_entry.dart';
+import 'package:thadam/features/editorial/editorial_screen.dart';
+import 'package:webview_flutter/webview_flutter.dart';
+import 'package:thadam/features/activity/activity_layout.dart';
+import 'package:thadam/core/motion/app_motion.dart';
+import 'package:thadam/features/profile/widgets/profile_layout.dart';
+import 'package:thadam/features/profile/widgets/profile_stat_card.dart';
+import 'package:thadam/features/home/widgets/interest_stack_card.dart';
+import 'package:thadam/features/detail/widgets/detail_header.dart';
+import 'package:thadam/features/detail/widgets/entry_editor_sheet.dart';
+import 'package:thadam/features/home/widgets/featured_carousel.dart';
+import 'package:thadam/features/browse/widgets/browse_list_row.dart';
+import 'package:thadam/features/browse/widgets/catalog_filters.dart';
+import 'package:thadam/features/list/widgets/media_list_card.dart';
+import 'package:thadam/features/list/models/media_list_models.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -7,6 +26,7 @@ import 'package:thadam/core/settings/settings_manager.dart';
 import 'package:thadam/core/settings/settings_enums.dart';
 import 'package:thadam/core/theme/thadam_colors.dart';
 import 'package:thadam/core/theme/app_typography.dart';
+import 'package:thadam/core/widgets/thadam_snack_bar.dart';
 import 'package:thadam/core/widgets/design/thadam_nav.dart';
 import 'package:thadam/core/widgets/design/thadam_media_image.dart';
 import 'package:thadam/core/widgets/design/thadam_search_field.dart';
@@ -19,13 +39,18 @@ import 'package:thadam/features/home/models/home_models.dart';
 import 'package:thadam/features/list/widgets/thadam_list_tab_bar.dart';
 import 'package:thadam/features/settings/screens/accounts_settings_screen.dart';
 import 'package:thadam/features/settings/screens/settings_hub_screen.dart';
-import 'package:thadam/features/settings/widgets/settings_tile.dart';
 import 'package:thadam/features/profile/widgets/profile_shortcut.dart';
 import 'client.dart';
+import 'statuses.dart';
 
 part 'catalog.dart';
+part 'home.dart';
+part 'library.dart';
 part 'collections.dart';
+part 'stack_actions.dart';
 part 'details.dart';
+part 'series_feed.dart';
+part 'news.dart';
 part 'editor.dart';
 
 class MangaBakaShell extends StatefulWidget {
@@ -36,6 +61,13 @@ class MangaBakaShell extends StatefulWidget {
 
 class _ShellState extends State<MangaBakaShell> {
   final settings = SettingsManager();
+  final library = _LibraryStore();
+  @override
+  void dispose() {
+    library.dispose();
+    super.dispose();
+  }
+
   late AppStartPage page = settings.defaultStartPage == AppStartPage.calendar
       ? AppStartPage.home
       : settings.defaultStartPage;
@@ -43,9 +75,9 @@ class _ShellState extends State<MangaBakaShell> {
 
   Widget screen(AppStartPage tab) => switch (tab) {
     AppStartPage.home => const _Home(),
-    AppStartPage.list => const _Catalog(library: true),
+    AppStartPage.list => _Catalog(store: library),
     AppStartPage.browse => const _Catalog(),
-    AppStartPage.profile => const _Profile(),
+    AppStartPage.profile => _Profile(library),
     AppStartPage.calendar => const SizedBox.shrink(),
   };
   @override

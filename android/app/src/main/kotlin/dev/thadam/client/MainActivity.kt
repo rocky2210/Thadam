@@ -14,6 +14,7 @@ class MainActivity : FlutterActivity() {
         const val MAX_BOOKMARK_FILE_BYTES = 16 * 1024 * 1024
     }
 
+    private var malConfig: MethodChannel? = null
     private var bookmarkFiles: MethodChannel? = null
     private var pendingFile: PendingFile? = null
 
@@ -21,6 +22,13 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        malConfig = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "dev.thadam.client/mal")
+            .also { channel ->
+                channel.setMethodCallHandler { call, result ->
+                    if (call.method == "clientId") result.success(BuildConfig.MAL_CLIENT_ID)
+                    else result.notImplemented()
+                }
+            }
         bookmarkFiles = MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger, "dev.thadam.client/bookmark_files"
         ).also { channel ->
@@ -65,6 +73,8 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        malConfig?.setMethodCallHandler(null)
+        malConfig = null
         bookmarkFiles?.setMethodCallHandler(null)
         bookmarkFiles = null
         pendingFile = null

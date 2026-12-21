@@ -4,7 +4,13 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+val malClientId = providers.environmentVariable("MAL_CLIENT_ID").orNull
+    ?: rootProject.file("../.env.mal").takeIf { it.isFile }?.readLines()
+        ?.firstOrNull { it.startsWith("MAL_CLIENT_ID=") }?.substringAfter("=")?.trim().orEmpty()
+require(malClientId.matches(Regex("[A-Za-z0-9_-]*"))) { "Invalid MAL client ID" }
+
 android {
+    buildFeatures { buildConfig = true }
     namespace = "dev.thadam.client"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
@@ -16,6 +22,7 @@ android {
     }
 
     defaultConfig {
+        buildConfigField("String", "MAL_CLIENT_ID", "\"$malClientId\"")
         applicationId = "dev.thadam.client"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion

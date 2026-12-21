@@ -9,29 +9,35 @@ SliverPersistentHeaderDelegate detailTabs(
   List<String> labels, {
   TabController? controller,
 }) => _SliverTabBarDelegate(
-  tabBar: TabBar(
-    controller: controller,
-    isScrollable: true,
-    tabAlignment: TabAlignment.start,
-    dividerColor: colors.border,
-    indicatorColor: colors.accent,
-    indicator: null,
-    indicatorSize: TabBarIndicatorSize.label,
-    labelColor: colors.accent,
-    unselectedLabelColor: colors.textMuted,
-    labelStyle: AppTypography.sans(
-      color: colors.accent,
-      fontSize: 14,
-      fontWeight: FontWeight.w700,
-    ),
-    unselectedLabelStyle: AppTypography.sans(
-      color: colors.textMuted,
-      fontSize: 14,
-    ),
-    tabs: labels.map((tab) => Tab(text: tab)).toList(),
-  ),
+  tabBar: detailTabBar(colors, labels, controller: controller),
   backgroundColor: colors.background,
 );
+TabBar detailTabBar(
+  ThadamColors colors,
+  List<String> labels, {
+  TabController? controller,
+}) => TabBar(
+  controller: controller,
+  isScrollable: true,
+  tabAlignment: TabAlignment.start,
+  dividerColor: colors.border,
+  indicatorColor: colors.accent,
+  indicator: null,
+  indicatorSize: TabBarIndicatorSize.label,
+  labelColor: colors.accent,
+  unselectedLabelColor: colors.textMuted,
+  labelStyle: AppTypography.sans(
+    color: colors.accent,
+    fontSize: 14,
+    fontWeight: FontWeight.w700,
+  ),
+  unselectedLabelStyle: AppTypography.sans(
+    color: colors.textMuted,
+    fontSize: 14,
+  ),
+  tabs: labels.map((tab) => Tab(text: tab)).toList(),
+);
+
 Widget detailBadge(
   ThadamColors colors,
   String label,

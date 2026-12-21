@@ -17,6 +17,7 @@ class ScheduleReleaseCard extends StatelessWidget {
     this.onMarkWatched,
     this.saving = false,
     this.compact = false,
+    this.timeUnknown = false,
   });
 
   final AiringScheduleItem item;
@@ -26,12 +27,13 @@ class ScheduleReleaseCard extends StatelessWidget {
   final VoidCallback? onMarkWatched;
   final bool saving;
   final bool compact;
+  final bool timeUnknown;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.thadamColors;
     final aired = !item.airDateTime.isAfter(now);
-    final watched = (progress ?? -1) >= item.episode;
+    final watched = item.episode > 0 && (progress ?? -1) >= item.episode;
     final time = MaterialLocalizations.of(context).formatTimeOfDay(
       TimeOfDay.fromDateTime(item.airDateTime),
       alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
@@ -83,12 +85,17 @@ class ScheduleReleaseCard extends StatelessWidget {
                     spacing: 5,
                     runSpacing: 5,
                     children: [
-                      _badge(colors, time, icon: LucideIcons.clock),
                       _badge(
                         colors,
-                        item.relativeTime(now),
-                        tint: aired ? null : colors.accent,
+                        timeUnknown ? 'Time TBA' : time,
+                        icon: LucideIcons.clock,
                       ),
+                      if (!timeUnknown)
+                        _badge(
+                          colors,
+                          item.relativeTime(now),
+                          tint: aired ? null : colors.accent,
+                        ),
                       if (!compact && score != null && score > 0)
                         _badge(
                           colors,
@@ -186,27 +193,28 @@ class ScheduleReleaseCard extends StatelessWidget {
       fit: StackFit.expand,
       children: [
         cover,
-        Positioned(
-          left: 5,
-          bottom: 5,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: const Color(0xC0000000),
-              borderRadius: BorderRadius.circular(6),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(5, 3, 5, 3),
-              child: Text(
-                'EP ${item.episode}',
-                style: AppTypography.sans(
-                  color: Colors.white,
-                  fontSize: 10,
-                  fontWeight: FontWeight.w700,
+        if (item.episode > 0)
+          Positioned(
+            left: 5,
+            bottom: 5,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: const Color(0xC0000000),
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(5, 3, 5, 3),
+                child: Text(
+                  'EP ${item.episode}',
+                  style: AppTypography.sans(
+                    color: Colors.white,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
             ),
           ),
-        ),
         if (item.media.streamingServices.isNotEmpty)
           Positioned(
             top: 5,

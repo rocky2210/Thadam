@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 class ProfileStatCard extends StatelessWidget {
   final String label;
   final String value;
+  final double valueFontSize;
   final IconData icon;
   final VoidCallback? onTap;
 
@@ -13,6 +14,7 @@ class ProfileStatCard extends StatelessWidget {
     super.key,
     required this.label,
     required this.value,
+    this.valueFontSize = 22,
     required this.icon,
     this.onTap,
   });
@@ -51,7 +53,10 @@ class ProfileStatCard extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             value,
-            style: AppTypography.display(color: colors.text, fontSize: 22),
+            style: AppTypography.display(
+              color: colors.text,
+              fontSize: valueFontSize,
+            ),
           ),
         ],
       ),

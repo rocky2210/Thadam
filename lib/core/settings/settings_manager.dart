@@ -47,22 +47,24 @@ class SettingsManager extends ChangeNotifier {
 
   final _aniListLayout = _ProviderLayout('');
   final _mangaBakaLayout = _ProviderLayout('mangabaka.');
-  _ProviderLayout get _layout => activeProvider == AppServiceProvider.mangabaka
-      ? _mangaBakaLayout
-      : _aniListLayout;
+  final _malLayout = _ProviderLayout('myanimelist.');
+  _ProviderLayout get _layout => switch (activeProvider) {
+    AppServiceProvider.anilist => _aniListLayout,
+    AppServiceProvider.mangabaka => _mangaBakaLayout,
+    AppServiceProvider.myanimelist => _malLayout,
+  };
 
   // AniList-specific layout
-  final _animeListStyle = EnumSetting(
-    SettingsKeys.animeListStyle,
-    AppListStyle.compactGrid,
-    AppListStyle.values,
-  );
+  EnumSetting<AppListStyle> get _animeListStyle =>
+      activeProvider == AppServiceProvider.myanimelist
+      ? _malLayout.animeListStyle
+      : _aniListLayout.animeListStyle;
 
   // Grid columns
-  final _animeGridColumnCount = IntSetting(
-    SettingsKeys.animeGridColumnCount,
-    0,
-  );
+  IntSetting get _animeGridColumnCount =>
+      activeProvider == AppServiceProvider.myanimelist
+      ? _malLayout.animeGridColumnCount
+      : _aniListLayout.animeGridColumnCount;
 
   // General
   final _defaultTitleLanguage = EnumSetting(
@@ -85,15 +87,15 @@ class SettingsManager extends ChangeNotifier {
   );
   final _showAiringInList = BoolSetting(SettingsKeys.showAiringInList, true);
 
-  final _animeDefaultTab = StringSetting(
-    SettingsKeys.animeDefaultTab,
-    'CURRENT',
-  );
+  StringSetting get _animeDefaultTab =>
+      activeProvider == AppServiceProvider.myanimelist
+      ? _malLayout.animeDefaultTab
+      : _aniListLayout.animeDefaultTab;
   final _mangaBakaDefaultTab = StringSetting('mangabaka.defaultTab', 'ALL');
-  final _mangaDefaultTab = StringSetting(
-    SettingsKeys.mangaDefaultTab,
-    'CURRENT',
-  );
+  StringSetting get _mangaDefaultTab =>
+      activeProvider == AppServiceProvider.myanimelist
+      ? _malLayout.mangaDefaultTab
+      : _aniListLayout.mangaDefaultTab;
 
   // Content
   final _showAdultContent = BoolSetting(SettingsKeys.showAdultContent, true);
@@ -103,6 +105,7 @@ class SettingsManager extends ChangeNotifier {
     _activeProvider,
     ..._aniListLayout.values,
     ..._mangaBakaLayout.values,
+    ..._malLayout.values,
     _streamingServices,
     _themeMode,
     _darkThemeId,
@@ -110,8 +113,6 @@ class SettingsManager extends ChangeNotifier {
     _accentOverride,
     _displayFontFamily,
     _bodyFontFamily,
-    _animeListStyle,
-    _animeGridColumnCount,
     _defaultTitleLanguage,
     _showTooltips,
     _autoFocusBrowseSearch,
@@ -119,8 +120,6 @@ class SettingsManager extends ChangeNotifier {
     _scoreFormat,
     _showAiringInList,
 
-    _animeDefaultTab,
-    _mangaDefaultTab,
     _mangaBakaDefaultTab,
     _showAdultContent,
     _blurAdultContent,
@@ -336,6 +335,23 @@ class _ProviderLayout {
   final String prefix;
   _ProviderLayout(this.prefix);
   String key(String name) => '$prefix$name';
+  late final animeDefaultTab = StringSetting(
+    key(SettingsKeys.animeDefaultTab),
+    'CURRENT',
+  );
+  late final mangaDefaultTab = StringSetting(
+    key(SettingsKeys.mangaDefaultTab),
+    'CURRENT',
+  );
+  late final animeGridColumnCount = IntSetting(
+    key(SettingsKeys.animeGridColumnCount),
+    0,
+  );
+  late final animeListStyle = EnumSetting(
+    key(SettingsKeys.animeListStyle),
+    AppListStyle.compactGrid,
+    AppListStyle.values,
+  );
   late final listStyle = EnumSetting(
     key(SettingsKeys.listStyle),
     AppListStyle.compactGrid,
@@ -415,6 +431,10 @@ class _ProviderLayout {
   );
 
   List<SettingValue<Object?>> get values => [
+    animeDefaultTab,
+    mangaDefaultTab,
+    animeGridColumnCount,
+    animeListStyle,
     listStyle,
     mangaListStyle,
     browseListStyle,

@@ -52,7 +52,9 @@ class InterestStackEntry {
 class InterestStacksService {
   InterestStacksService(this._anilist);
 
-  final AnilistClient _anilist;
+  InterestStacksService.publicCatalog() : _anilist = null;
+
+  final AnilistClient? _anilist;
   Future<void> _nextRequest = Future<void>.value();
   final _details = <(int, bool), Future<InterestStack>>{};
 
@@ -115,7 +117,7 @@ class InterestStacksService {
     required bool anime,
     required bool showAdultContent,
   }) async {
-    final data = await _anilist.query(
+    final data = await _anilist!.query(
       _lookup,
       variables: {
         'malId': entry.malId,

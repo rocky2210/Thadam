@@ -109,7 +109,7 @@ class SettingsHubScreen extends StatelessWidget {
               SettingsTile(
                 icon: LucideIcons.user,
                 title: 'Accounts',
-                subtitle: 'Switch between AniList and MangaBaka',
+                subtitle: 'AniList, MyAnimeList and MangaBaka',
                 onTap: () => Navigator.push(
                   context,
                   MaterialPageRoute(

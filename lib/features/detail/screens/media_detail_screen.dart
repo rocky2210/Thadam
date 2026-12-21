@@ -1,3 +1,4 @@
+import 'package:thadam/features/detail/widgets/statistics_panels.dart';
 import 'package:thadam/features/detail/widgets/detail_header.dart';
 import 'dart:async';
 
@@ -2201,22 +2202,9 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
     );
   }
 
-  Color _scoreColor(int score) {
-    if (score <= 10) return const Color(0xFFEF4444);
-    if (score <= 20) return const Color(0xFFF87171);
-    if (score <= 30) return const Color(0xFFFB923C);
-    if (score <= 40) return const Color(0xFFF97316);
-    if (score <= 50) return const Color(0xFFFBBF24);
-    if (score <= 60) return const Color(0xFFFACC15);
-    if (score <= 70) return const Color(0xFFA3E635);
-    if (score <= 80) return const Color(0xFF34D399);
-    if (score <= 90) return const Color(0xFF22D3EE);
-    return const Color(0xFF818CF8);
-  }
-
   List<Widget> _buildStatsTab(ThadamColors colors) {
     final stats = _media?['stats'] as Map<String, dynamic>?;
-    if (stats == null)
+    if (stats == null) {
       return [
         _emptySliver(
           colors,
@@ -2224,6 +2212,7 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
           'No stats available',
         ),
       ];
+    }
     final scores =
         (stats['scoreDistribution'] as List?)
             ?.whereType<Map<String, dynamic>>()
@@ -2238,172 +2227,67 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
     final score = _media?['averageScore'] as int?;
     final popularity = _media?['popularity'] as int?;
     final favorites = _media?['favourites'] as int?;
-    final maxScoreAmount = scores.fold<int>(1, (max, e) {
-      final amount = e['amount'] as int? ?? 0;
-      return amount > max ? amount : max;
-    });
-    final statusTotal = statuses
-        .fold<int>(0, (sum, e) => sum + (e['amount'] as int? ?? 0))
-        .clamp(1, 1 << 31);
+    final cards = [
+      if (score != null)
+        statCard(
+          colors,
+          LucideIcons.star,
+          '$score%',
+          'Average score',
+          iconColor: colors.star,
+        ),
+      if (popularity != null)
+        statCard(
+          colors,
+          LucideIcons.trending_up,
+          localizations.formatDecimal(popularity),
+          'Popularity',
+        ),
+      if (favorites != null)
+        statCard(
+          colors,
+          LucideIcons.heart,
+          localizations.formatDecimal(favorites),
+          'Favorites',
+          iconColor: colors.error,
+        ),
+    ];
 
     return [
       SliverToBoxAdapter(
         child: Padding(
           padding: const EdgeInsets.all(16),
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final cards = [
-                if (score != null)
-                  _statCard(
-                    colors,
-                    LucideIcons.star,
-                    '$score%',
-                    'Average score',
-                    iconColor: colors.star,
-                  ),
-                if (popularity != null)
-                  _statCard(
-                    colors,
-                    LucideIcons.trending_up,
-                    localizations.formatDecimal(popularity),
-                    'Popularity',
-                  ),
-                if (favorites != null)
-                  _statCard(
-                    colors,
-                    LucideIcons.heart,
-                    localizations.formatDecimal(favorites),
-                    'Favorites',
-                    iconColor: colors.error,
-                  ),
-              ];
-              if (cards.isEmpty) return const SizedBox.shrink();
-              final columns =
-                  constraints.maxWidth >= 270 &&
-                      MediaQuery.textScalerOf(context).scale(14) <= 18
-                  ? cards.length
-                  : 1;
-              return Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final card in cards)
-                    SizedBox(
-                      width:
-                          (constraints.maxWidth - 8 * (columns - 1)) / columns,
-                      child: card,
-                    ),
-                ],
-              );
-            },
-          ),
+          child: statCards(cards),
         ),
       ),
       if (scores.isNotEmpty)
         SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Score distribution',
-                  style: AppTypography.display(
-                    color: colors.text,
-                    fontSize: 17,
-                  ),
+            child: scoreDistribution(colors, [
+              for (final e in scores)
+                (
+                  score: e['score'] as int? ?? 0,
+                  amount: e['amount'] as int? ?? 0,
                 ),
-                const SizedBox(height: 12),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: scores.map((score) {
-                    final amount = score['amount'] as int? ?? 0;
-                    final scoreVal = score['score'] as int? ?? 0;
-                    final barColor = _scoreColor(scoreVal);
-                    return Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 2),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.end,
-                          children: [
-                            Text(
-                              amount >= 1000
-                                  ? '${(amount / 1000).toStringAsFixed(1)}k'
-                                  : '$amount',
-                              style: AppTypography.monoLabel(
-                                color: colors.textMuted,
-                                fontSize: 8,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Container(
-                              height: 16 + (72 * amount / maxScoreAmount),
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  begin: Alignment.bottomCenter,
-                                  end: Alignment.topCenter,
-                                  colors: [
-                                    barColor.withValues(alpha: 0.55),
-                                    barColor,
-                                  ],
-                                ),
-                                borderRadius: BorderRadius.circular(6),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: barColor.withValues(alpha: 0.3),
-                                    blurRadius: 4,
-                                    offset: const Offset(0, 2),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              '$scoreVal',
-                              style: AppTypography.sans(
-                                color: barColor,
-                                fontSize: 10,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  }).toList(),
-                ),
-              ],
-            ),
+            ], scale: 100),
           ),
         ),
       if (statuses.isNotEmpty)
         SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'List status distribution',
-                  style: AppTypography.display(
-                    color: colors.text,
-                    fontSize: 17,
+            child: statDistribution(context, [
+              for (final e in statuses)
+                (
+                  label: listEntryStatusLabel(
+                    e['status'] as String? ?? 'Unknown',
+                    _isAnime,
                   ),
+                  count: e['amount'] as int? ?? 0,
+                  color: colors.forStatus(e['status']?.toString() ?? ''),
                 ),
-                const SizedBox(height: 12),
-                for (final status in statuses)
-                  _distributionRow(
-                    colors,
-                    listEntryStatusLabel(
-                      status['status'] as String? ?? 'Unknown',
-                      _isAnime,
-                    ),
-                    status['amount'] as int? ?? 0,
-                    (status['amount'] as int? ?? 0) / statusTotal,
-                    colors.forStatus(status['status']?.toString() ?? ''),
-                  ),
-              ],
-            ),
+            ]),
           ),
         ),
     ];
@@ -2496,82 +2380,6 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
         },
       ),
     ];
-  }
-
-  Widget _statCard(
-    ThadamColors colors,
-    IconData icon,
-    String value,
-    String label, {
-    Color? iconColor,
-  }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(AppConstants.cardRadius),
-        border: Border.all(color: colors.border),
-      ),
-      child: Column(
-        children: [
-          Icon(icon, color: iconColor ?? colors.accent, size: 19),
-          const SizedBox(height: 8),
-          Text(
-            value,
-            textAlign: TextAlign.center,
-            style: AppTypography.display(color: colors.text, fontSize: 22),
-          ),
-          Text(
-            label,
-            textAlign: TextAlign.center,
-            style: AppTypography.sans(color: colors.textMuted, fontSize: 12),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _distributionRow(
-    ThadamColors colors,
-    String label,
-    int amount,
-    double ratio,
-    Color valueColor,
-  ) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  label,
-                  style: AppTypography.sans(color: colors.text, fontSize: 13),
-                ),
-              ),
-              Text(
-                '${MaterialLocalizations.of(context).formatDecimal(amount)}  \u00b7  ${(ratio * 100).round()}%',
-                style: AppTypography.sans(
-                  color: colors.textMuted,
-                  fontSize: 13,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: LinearProgressIndicator(
-              value: ratio.clamp(0.0, 1.0),
-              minHeight: 7,
-              backgroundColor: colors.surfaceRaised,
-              valueColor: AlwaysStoppedAnimation(valueColor),
-            ),
-          ),
-        ],
-      ),
-    );
   }
 
   void _showReview(Map<String, dynamic> review) {

@@ -54,7 +54,7 @@ class AboutScreen extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(32, 16, 32, 8),
               child: Text(
-                'Discover anime and manga, track your progress, and organize your lists with AniList or MangaBaka.',
+                'Discover anime and manga, track your progress, and organize your lists with AniList, MyAnimeList or MangaBaka.',
                 textAlign: TextAlign.center,
                 style: AppTypography.sans(
                   color: colors.textMuted,

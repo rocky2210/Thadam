@@ -348,6 +348,12 @@ class AuthService extends ChangeNotifier {
         uri.host != 'auth')
       return;
 
+    // MyAnimeList returns an authorization code on the same Android callback.
+    if (uri.scheme == 'thadam' &&
+        (uri.queryParameters['state'] ?? '').startsWith('mal-')) {
+      return;
+    }
+
     if (uri.scheme == 'anibaka' || uri.scheme == 'thadam') {
       final error = uri.queryParameters['error'];
       if (error != null) {

@@ -13,17 +13,22 @@ import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+typedef StackTitleBuilder =
+    Widget Function(InterestStack stack, InterestStackEntry entry);
+
 class InterestStacksScreen extends StatefulWidget {
   const InterestStacksScreen({
     super.key,
     required this.service,
     required this.initialAnime,
     required this.showAdultContent,
+    this.titleBuilder,
   });
 
   final InterestStacksService service;
   final bool initialAnime;
   final bool showAdultContent;
+  final StackTitleBuilder? titleBuilder;
 
   @override
   State<InterestStacksScreen> createState() => _InterestStacksScreenState();
@@ -195,6 +200,7 @@ class _InterestStacksScreenState extends State<InterestStacksScreen> {
                       context,
                       widget.service,
                       stack,
+                      titleBuilder: widget.titleBuilder,
                       showAdultContent: widget.showAdultContent,
                     );
                   },
@@ -213,11 +219,13 @@ Future<void> openInterestStack(
   InterestStacksService service,
   InterestStack stack, {
   required bool showAdultContent,
+  StackTitleBuilder? titleBuilder,
 }) => Navigator.of(context).push<void>(
   MaterialPageRoute(
     builder: (_) => _InterestStackScreen(
       service: service,
       stack: stack,
+      titleBuilder: titleBuilder,
       showAdultContent: showAdultContent,
     ),
   ),
@@ -228,11 +236,13 @@ class _InterestStackScreen extends StatefulWidget {
     required this.service,
     required this.stack,
     required this.showAdultContent,
+    this.titleBuilder,
   });
 
   final InterestStacksService service;
   final InterestStack stack;
   final bool showAdultContent;
+  final StackTitleBuilder? titleBuilder;
 
   @override
   State<_InterestStackScreen> createState() => _InterestStackScreenState();
@@ -252,6 +262,14 @@ class _InterestStackScreenState extends State<_InterestStackScreen> {
     if (_openingId != null) return;
     setState(() => _openingId = entry.malId);
     try {
+      final buildTitle = widget.titleBuilder;
+      if (buildTitle != null) {
+        await Navigator.push<void>(
+          context,
+          MaterialPageRoute(builder: (_) => buildTitle(stack, entry)),
+        );
+        return;
+      }
       final media = await widget.service.resolveMedia(
         entry,
         anime: stack.anime,

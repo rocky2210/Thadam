@@ -5,23 +5,42 @@ import 'package:thadam/core/theme/thadam_colors.dart';
 import 'package:thadam/core/theme/app_typography.dart';
 
 class ProfileShortcutGrid extends StatelessWidget {
-  const ProfileShortcutGrid({super.key, required this.shortcuts});
+  const ProfileShortcutGrid({super.key, required this.shortcuts})
+    : actions = null;
+  const ProfileShortcutGrid.actions({
+    super.key,
+    required List<(IconData, String, String, VoidCallback)> this.actions,
+  }) : shortcuts = const [];
+  final List<(IconData, String, String, VoidCallback)>? actions;
 
   final List<(IconData, String, String, Widget)> shortcuts;
 
   @override
   Widget build(BuildContext context) {
-    assert(shortcuts.length == 4);
+    final cells =
+        actions ??
+        [
+          for (final (icon, title, subtitle, destination) in shortcuts)
+            (
+              icon,
+              title,
+              subtitle,
+              () {
+                Navigator.of(
+                  context,
+                ).push(MaterialPageRoute<void>(builder: (_) => destination));
+              },
+            ),
+        ];
+    assert(cells.length == 4);
     Widget cell(int index) {
-      final (icon, title, subtitle, destination) = shortcuts[index];
+      final (icon, title, subtitle, onTap) = cells[index];
       return Expanded(
         child: ProfileShortcut(
           icon: icon,
           title: title,
           subtitle: subtitle,
-          onTap: () => Navigator.of(
-            context,
-          ).push(MaterialPageRoute<void>(builder: (_) => destination)),
+          onTap: onTap,
         ),
       );
     }

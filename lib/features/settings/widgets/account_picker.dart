@@ -1,3 +1,4 @@
+import 'package:thadam/features/myanimelist/client.dart' show malClient;
 import 'package:flutter/material.dart';
 import 'package:thadam/core/theme/thadam_colors.dart';
 import 'package:thadam/core/theme/app_typography.dart';
@@ -32,7 +33,9 @@ Future<void> _select(
       }
     }
     if (!navigator.mounted) return;
-    final connected = provider == AppServiceProvider.mangabaka
+    final connected = provider == AppServiceProvider.myanimelist
+        ? malClient.connected
+        : provider == AppServiceProvider.mangabaka
         ? mangaBaka.connected
         : auth.isLoggedInFor(provider.name);
     final changed = settings.activeProvider != provider;
@@ -127,7 +130,9 @@ class ProviderSelector extends StatelessWidget {
           onSelected: (selection) {
             if (selection.provider == SettingsManager().activeProvider) {
               final connected =
-                  selection.provider == AppServiceProvider.mangabaka
+                  selection.provider == AppServiceProvider.myanimelist
+                  ? malClient.connected
+                  : selection.provider == AppServiceProvider.mangabaka
                   ? mangaBaka.connected
                   : selection.aniListId != null;
               if (!connected) onConnect();
@@ -150,9 +155,10 @@ class _AccountChoices extends StatelessWidget {
     final auth = getIt<AuthService>();
     final settings = SettingsManager();
     const ani = AppServiceProvider.anilist;
+    const mal = AppServiceProvider.myanimelist;
     const mb = AppServiceProvider.mangabaka;
     return ListenableBuilder(
-      listenable: Listenable.merge([auth, settings, mangaBaka]),
+      listenable: Listenable.merge([auth, settings, mangaBaka, malClient]),
       builder: (context, _) {
         final active = settings.activeProvider;
         final current = auth.currentAccountFor(ani.name);
@@ -172,6 +178,11 @@ class _AccountChoices extends StatelessWidget {
                 onTap: () =>
                     onSelected((provider: ani, aniListId: account?.id)),
               ),
+            _MalChoice(
+              key: ValueKey(('mal', malClient.generation)),
+              active: active == mal,
+              onTap: () => onSelected((provider: mal, aniListId: null)),
+            ),
             _MangaBakaChoice(
               key: ValueKey(mangaBaka.generation),
               active: active == mb,
@@ -210,6 +221,33 @@ class _MangaBakaChoiceState extends State<_MangaBakaChoice> {
         active: widget.active,
         connected: mangaBaka.connected,
         name: user?['preferred_username'] ?? user?['nickname'],
+        avatar: user?['picture'],
+        onTap: widget.onTap,
+      );
+    },
+  );
+}
+
+class _MalChoice extends StatefulWidget {
+  const _MalChoice({super.key, required this.active, required this.onTap});
+  final bool active;
+  final VoidCallback onTap;
+  @override
+  State<_MalChoice> createState() => _MalChoiceState();
+}
+
+class _MalChoiceState extends State<_MalChoice> {
+  late final profile = malClient.connected ? malClient.user() : null;
+  @override
+  Widget build(BuildContext context) => FutureBuilder<Json>(
+    future: profile,
+    builder: (context, snapshot) {
+      final user = snapshot.data;
+      return _AccountTile(
+        provider: AppServiceProvider.myanimelist,
+        active: widget.active,
+        connected: malClient.connected,
+        name: user?['name'],
         avatar: user?['picture'],
         onTap: widget.onTap,
       );

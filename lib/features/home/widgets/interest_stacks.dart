@@ -11,10 +11,12 @@ class InterestStacksSection extends StatefulWidget {
   const InterestStacksSection({
     super.key,
     required this.anime,
+    this.titleBuilder,
     required this.showAdultContent,
   });
 
   final bool anime;
+  final StackTitleBuilder? titleBuilder;
   final bool showAdultContent;
 
   @override
@@ -22,7 +24,9 @@ class InterestStacksSection extends StatefulWidget {
 }
 
 class _InterestStacksSectionState extends State<InterestStacksSection> {
-  final _service = InterestStacksService(getIt<AnilistClient>());
+  late final _service = widget.titleBuilder == null
+      ? InterestStacksService(getIt<AnilistClient>())
+      : InterestStacksService.publicCatalog();
   late Future<List<InterestStack>> _stacks;
 
   @override
@@ -57,6 +61,7 @@ class _InterestStacksSectionState extends State<InterestStacksSection> {
         MaterialPageRoute<void>(
           builder: (_) => InterestStacksScreen(
             service: _service,
+            titleBuilder: widget.titleBuilder,
             initialAnime: widget.anime,
             showAdultContent: widget.showAdultContent,
           ),
@@ -97,6 +102,7 @@ class _InterestStacksSectionState extends State<InterestStacksSection> {
                     context,
                     _service,
                     stack,
+                    titleBuilder: widget.titleBuilder,
                     showAdultContent: widget.showAdultContent,
                   ),
                 ),

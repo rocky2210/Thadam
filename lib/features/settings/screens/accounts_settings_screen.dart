@@ -1,3 +1,4 @@
+import 'package:thadam/features/myanimelist/account.dart';
 import 'package:thadam/features/settings/widgets/account_picker.dart';
 import 'package:thadam/core/widgets/thadam_snack_bar.dart';
 import 'package:thadam/core/widgets/design/thadam_spinner.dart';
@@ -34,6 +35,9 @@ class _AccountsSettingsScreenState extends State<AccountsSettingsScreen> {
       listenable: Listenable.merge([_auth, _settings]),
       builder: (context, _) {
         final activeProvider = _settings.activeProvider;
+        if (activeProvider == AppServiceProvider.myanimelist) {
+          return const MyAnimeListAccount();
+        }
         if (activeProvider == AppServiceProvider.mangabaka) {
           return const MangaBakaAccount();
         }

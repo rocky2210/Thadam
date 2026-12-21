@@ -168,7 +168,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 if (!loading || hasTitles) ...[
                   SliverToBoxAdapter(
-                    child: _SeasonCards(
+                    child: HomeSeasonCards(
                       mediaType: _activeType == _HomeMediaType.anime
                           ? 'ANIME'
                           : 'MANGA',
@@ -283,10 +283,11 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
-class _SeasonCards extends StatelessWidget {
+class HomeSeasonCards extends StatelessWidget {
   final String mediaType;
 
-  const _SeasonCards({required this.mediaType});
+  const HomeSeasonCards({super.key, required this.mediaType, this.onSelect});
+  final void Function(String season, int year)? onSelect;
 
   @override
   Widget build(BuildContext context) {
@@ -328,6 +329,10 @@ class _SeasonCards extends StatelessWidget {
             color: seasonColors[card.season]!,
             isCurrent: card.isCurrent,
             onTap: () {
+              if (onSelect != null) {
+                onSelect!(card.season, card.year);
+                return;
+              }
               Navigator.push(
                 context,
                 MaterialPageRoute(

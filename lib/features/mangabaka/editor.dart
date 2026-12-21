@@ -94,6 +94,11 @@ class _EditorState extends State<_Editor> {
       );
       mangaBaka.entryChanged(widget.series['id'], remove ? null : changes);
       if (mounted) {
+        if (!remove &&
+            changes['state'] == 'completed' &&
+            widget.entry?['state'] != 'completed') {
+          showThadamConfetti(context);
+        }
         Navigator.pop<num>(
           context,
           remove ? null : changes['progress_chapter'] as num?,
@@ -110,6 +115,39 @@ class _EditorState extends State<_Editor> {
   }
 
   num value(String key) => changes[key] ?? widget.entry?[key] ?? 0;
+
+  String? beforeCompletion;
+  @override
+  void initState() {
+    super.initState();
+    final total = widget.series['total_chapters'] as num?;
+    if (total != null &&
+        total > 0 &&
+        value('progress_chapter') >= total &&
+        (state == 'reading' || state == 'rereading')) {
+      beforeCompletion = state;
+      state = 'completed';
+      changes['state'] = state;
+    }
+  }
+
+  void setProgress(String key, num progress) {
+    setState(() {
+      changes[key] = progress;
+      if (key != 'progress_chapter') return;
+      final total = widget.series['total_chapters'] as num?;
+      if (total == null || total <= 0) return;
+      if (progress >= total && state != 'completed') {
+        beforeCompletion = state;
+        state = 'completed';
+        changes['state'] = state;
+      } else if (progress < total && beforeCompletion != null) {
+        state = beforeCompletion!;
+        changes['state'] = state;
+        beforeCompletion = null;
+      }
+    });
+  }
 
   Future<void> enterProgress(String key, String title) async {
     final form = GlobalKey<FormState>();
@@ -149,7 +187,7 @@ class _EditorState extends State<_Editor> {
         ],
       ),
     );
-    if (mounted && result != null) setState(() => changes[key] = result);
+    if (mounted && result != null) setProgress(key, result);
   }
 
   Widget progress(String key, String title, num? total) => Column(
@@ -160,17 +198,13 @@ class _EditorState extends State<_Editor> {
         context,
         value(key),
         total,
-        (v) => setState(() => changes[key] = v),
+        (v) => setProgress(key, v),
         context.thadamColors.forStatus(_cardStates[state]!),
         maximum: 10000,
         onEdit: () => enterProgress(key, title),
-        onMax: () => setState(() {
-          changes[key] = total!.clamp(0, 10000);
-          if (key == 'progress_chapter' && total <= 10000) {
-            state = 'completed';
-            changes['state'] = state;
-          }
-        }),
+        onMax: total == null || total <= 0 || total > 10000
+            ? null
+            : () => setProgress(key, total),
       ),
     ],
   );
@@ -250,6 +284,7 @@ class _EditorState extends State<_Editor> {
                             : colors.forStatus(_cardStates[option.key]!),
                         state == option.key,
                         () => setState(() {
+                          beforeCompletion = null;
                           state = option.key;
                           changes['state'] = state;
                         }),

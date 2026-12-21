@@ -728,19 +728,28 @@ class _PagesState extends State<_Pages> {
           current != null &&
           const ['reading', 'rereading'].contains(current['state'])) {
         final previous = current['progress_chapter'] as num? ?? 0;
-        final next = (previous + 1).clamp(0, 10000);
         final total = series['total_chapters'] as num?;
-        if (next == previous) return;
-        if (total == null || next <= total) {
-          await mangaBaka.request(
-            '/v1/my/library/$id',
-            method: 'PATCH',
-            body: {'progress_chapter': next},
-          );
-          mangaBaka.entryChanged(id, {'progress_chapter': next});
-          if (mounted) _showChapterToast(context, series, next);
-          return;
+        final known = total != null && total > 0 && total <= 10000;
+        final next = known && previous + 1 >= total
+            ? (previous >= total ? previous : total)
+            : (previous + 1).clamp(0, 10000);
+        final complete = known && next >= total;
+        if (!complete && next <= previous) return;
+        final patch = <String, dynamic>{
+          'progress_chapter': next,
+          if (complete) 'state': 'completed',
+        };
+        await mangaBaka.request(
+          '/v1/my/library/$id',
+          method: 'PATCH',
+          body: patch,
+        );
+        mangaBaka.entryChanged(id, patch);
+        if (mounted) {
+          if (complete) showThadamConfetti(context);
+          _showChapterToast(context, series, next);
         }
+        return;
       }
       await _edit(context, series, current);
     } catch (e) {

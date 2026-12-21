@@ -1,3 +1,4 @@
+import 'package:thadam/core/widgets/design/thadam_confetti.dart';
 import 'dart:math' as math;
 import 'package:thadam/features/profile/widgets/profile_media_summaries.dart';
 import 'package:thadam/features/home/widgets/home_layout.dart';

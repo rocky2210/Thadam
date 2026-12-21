@@ -208,19 +208,20 @@ class _MangaBakaChoice extends StatefulWidget {
 }
 
 class _MangaBakaChoiceState extends State<_MangaBakaChoice> {
-  late final profile = mangaBaka.connected
-      ? mangaBaka.data('/v1/my/profile')
+  late final profile = mangaBaka.connected && mangaBaka.identity?['id'] == null
+      ? mangaBaka.user()
       : null;
   @override
   Widget build(BuildContext context) => FutureBuilder<Json>(
     future: profile,
+    initialData: mangaBaka.identity,
     builder: (context, snapshot) {
-      final user = snapshot.data;
+      final user = snapshot.data ?? mangaBaka.identity;
       return _AccountTile(
         provider: AppServiceProvider.mangabaka,
         active: widget.active,
         connected: mangaBaka.connected,
-        name: user?['preferred_username'] ?? user?['nickname'],
+        name: user?['preferred_username'] ?? user?['nickname'] ?? user?['name'],
         avatar: user?['picture'],
         onTap: widget.onTap,
       );
@@ -237,12 +238,15 @@ class _MalChoice extends StatefulWidget {
 }
 
 class _MalChoiceState extends State<_MalChoice> {
-  late final profile = malClient.connected ? malClient.user() : null;
+  late final profile = malClient.connected && malClient.identity?['id'] == null
+      ? malClient.user()
+      : null;
   @override
   Widget build(BuildContext context) => FutureBuilder<Json>(
     future: profile,
+    initialData: malClient.identity,
     builder: (context, snapshot) {
-      final user = snapshot.data;
+      final user = snapshot.data ?? malClient.identity;
       return _AccountTile(
         provider: AppServiceProvider.myanimelist,
         active: widget.active,

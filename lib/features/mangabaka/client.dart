@@ -7,6 +7,7 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
+import 'package:thadam/features/auth/services/account_identity_cache.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 typedef Json = Map<String, dynamic>;
@@ -38,6 +39,8 @@ class MangaBakaClient extends ChangeNotifier {
     aOptions: AndroidOptions(migrateWithBackup: true, resetOnError: false),
   );
   final _http = http.Client();
+  final _identity = AccountIdentityCache(_storage, 'mangabaka.identity');
+  Json? get identity => _identity.value;
   final stackRevisions = ValueNotifier((saved: 0, followed: 0));
   final revision = ValueNotifier<({int id, Json? changes})?>(null);
 
@@ -63,6 +66,8 @@ class MangaBakaClient extends ChangeNotifier {
   }
 
   Json? _session;
+  Json? _profile;
+  Future<Json>? _profileRequest;
   Future<void>? _refreshing;
   bool _exchanging = false;
   bool _disconnecting = false;
@@ -75,7 +80,10 @@ class MangaBakaClient extends ChangeNotifier {
   Future<void> init() async {
     try {
       final raw = await _storage.read(key: _sessionKey);
-      if (raw != null) _session = jsonDecode(raw) as Json;
+      if (raw != null) {
+        _session = jsonDecode(raw) as Json;
+        await _identity.restore();
+      }
     } catch (_) {
       error = 'Could not restore MangaBaka sign-in.';
     }
@@ -200,16 +208,22 @@ class MangaBakaClient extends ChangeNotifier {
       'refresh': data['refresh_token'] ?? _session?['refresh'],
       'expires': _now + (data['expires_in'] as num? ?? 3600).toInt(),
     };
+    if (form['grant_type'] == 'authorization_code') await _identity.clear();
     await _storage.write(key: _sessionKey, value: jsonEncode(next));
     _session = next;
   }
 
   Future<void> _clearSession() async {
     _session = null;
+    _profile = null;
+    _profileRequest = null;
     generation++;
     revision.value = null;
     notifyListeners();
-    await _storage.delete(key: _sessionKey);
+    await Future.wait([
+      _storage.delete(key: _sessionKey),
+      _identity.clear(),
+    ]);
   }
 
   Future<void> disconnect() async {
@@ -317,6 +331,53 @@ class MangaBakaClient extends ChangeNotifier {
 
   Future<Json> data(String path, {Json query = const {}}) async =>
       object((await request(path, query: query))['data']);
+
+  Future<Json> user({bool refresh = false}) {
+    final cached = _profile;
+    if (!refresh && cached != null) return Future.value(cached);
+    return _profileRequest ??= _loadProfile();
+  }
+
+  Future<Json> _loadProfile() async {
+    final session = generation;
+    try {
+      final user = await data('/v1/my/profile');
+      if (session == generation) {
+        _profile = user;
+        final cached = identity;
+        await _saveIdentity(
+          user,
+          cached != null && cached['id'] == user['id']
+              ? cached['bannerUrl']
+              : null,
+        );
+      }
+      return user;
+    } finally {
+      if (session == generation) _profileRequest = null;
+    }
+  }
+
+  Future<void> _saveIdentity(Json user, String? bannerUrl) => _identity.save(
+    id: user['id'],
+    name: user['preferred_username'] ?? user['nickname'],
+    picture: user['picture'],
+    bannerUrl: bannerUrl,
+  );
+
+  Future<Json> fullProfile({bool refresh = false}) async {
+    final session = generation;
+    final parts = await Future.wait([
+      user(refresh: refresh),
+      data('/v2/my/profile'),
+    ]);
+    final profile = {...parts.first, ...parts.last};
+    if (session == generation) {
+      final banner = object(profile['banner']);
+      await _saveIdentity(profile, banner['cropped_url'] ?? banner['url']);
+    }
+    return profile;
+  }
 
   Future<Json?> entry(int id) async {
     try {

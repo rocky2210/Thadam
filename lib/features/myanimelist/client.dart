@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
+import 'package:thadam/features/auth/services/account_identity_cache.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 typedef Json = Map<String, dynamic>;
@@ -38,6 +39,8 @@ class MyAnimeListClient extends ChangeNotifier {
     aOptions: AndroidOptions(migrateWithBackup: true, resetOnError: false),
   );
   final _http = http.Client();
+  final _identity = AccountIdentityCache(_storage, 'myanimelist.identity');
+  Json? get identity => _identity.value;
   final changes = ValueNotifier(0);
   Json? profile;
   Json? _session;
@@ -66,7 +69,10 @@ class MyAnimeListClient extends ChangeNotifier {
     }
     try {
       final raw = await _storage.read(key: _sessionKey);
-      if (raw != null) _session = jsonDecode(raw) as Json;
+      if (raw != null) {
+        _session = jsonDecode(raw) as Json;
+        await _identity.restore();
+      }
     } catch (_) {
       error = 'Could not restore MyAnimeList sign-in.';
     }
@@ -198,6 +204,7 @@ class MyAnimeListClient extends ChangeNotifier {
       'refresh': data['refresh_token'] ?? _session?['refresh'],
       'expires': _now + (data['expires_in'] as num? ?? 3600).toInt(),
     };
+    if (form['grant_type'] == 'authorization_code') await _identity.clear();
     await _storage.write(key: _sessionKey, value: jsonEncode(next));
     _session = next;
   }
@@ -209,7 +216,10 @@ class MyAnimeListClient extends ChangeNotifier {
     _libraries.clear();
     _loaded.clear();
     notifyListeners();
-    await _storage.delete(key: _sessionKey);
+    await Future.wait([
+      _storage.delete(key: _sessionKey),
+      _identity.clear(),
+    ]);
   }
 
   Future<void> disconnect() async {
@@ -297,7 +307,14 @@ class MyAnimeListClient extends ChangeNotifier {
       'users/@me',
       query: {'fields': 'id,name,picture,joined_at,anime_statistics'},
     );
-    if (session == generation) profile = data;
+    if (session == generation) {
+      profile = data;
+      await _identity.save(
+        id: data['id'],
+        name: data['name'],
+        picture: data['picture'],
+      );
+    }
     return data;
   }
 

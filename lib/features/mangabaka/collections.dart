@@ -544,22 +544,19 @@ class _ProfileState extends State<_Profile> {
     super.initState();
     if (mangaBaka.connected) {
       widget.store.ensureLoaded();
-      refresh();
+      refresh(force: false);
     }
   }
 
-  Future<void> refresh() async {
+  Future<void> refresh({bool force = true}) async {
     if (!mangaBaka.connected || loading) return;
     setState(() {
       loading = true;
       error = null;
     });
     try {
-      final parts = await Future.wait([
-        mangaBaka.data('/v1/my/profile'),
-        mangaBaka.data('/v2/my/profile'),
-      ]);
-      if (mounted) user = {...parts.first, ...parts.last};
+      final profile = await mangaBaka.fullProfile(refresh: force);
+      if (mounted) user = profile;
     } catch (e) {
       error = e;
     } finally {

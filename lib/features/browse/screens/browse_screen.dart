@@ -1,16 +1,15 @@
+import 'package:thadam/features/browse/widgets/browse_list_row.dart';
+import 'package:thadam/features/browse/widgets/catalog_filters.dart';
 import 'package:thadam/core/widgets/design/thadam_icon_toggle.dart';
 import 'package:thadam/core/widgets/design/thadam_search_field.dart';
-import 'package:thadam/features/streaming/widgets/streaming_service_badges.dart';
 import 'package:thadam/core/theme/season_palette.dart';
 import 'package:thadam/core/widgets/design/thadam_outline_chip.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:thadam/core/widgets/design/thadam_spinner.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
-import 'package:thadam/core/widgets/design/thadam_media_image.dart';
 import 'package:thadam/core/theme/thadam_colors.dart';
 import 'package:thadam/core/theme/app_typography.dart';
-import 'package:thadam/core/motion/app_motion.dart';
 import 'package:thadam/core/constants/app_constants.dart';
 import 'package:thadam/core/settings/settings_manager.dart';
 import 'package:thadam/core/di/service_locator.dart';
@@ -626,7 +625,7 @@ class _BrowseScreenState extends State<BrowseScreen> {
             itemCount: _items.length,
             itemBuilder: (context, index) {
               final item = _items[index];
-              return _BrowseListRow(
+              return BrowseListRow(
                 key: ValueKey(item.id),
                 item: item,
                 onTap: () => _openMedia(item),
@@ -823,24 +822,6 @@ class _FilterBottomSheetState extends State<_FilterBottomSheet> {
     icon: icon,
   );
 
-  Widget _section(String label, List<Widget> chips) => Padding(
-    padding: const EdgeInsets.only(bottom: 22),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: AppTypography.sans(
-            color: context.thadamColors.textMuted,
-            fontSize: 14,
-          ),
-        ),
-        const SizedBox(height: 10),
-        Wrap(spacing: 8, runSpacing: 8, children: chips),
-      ],
-    ),
-  );
-
   void _toggle(List<String> values, String value) {
     values.contains(value) ? values.remove(value) : values.add(value);
   }
@@ -860,344 +841,139 @@ class _FilterBottomSheetState extends State<_FilterBottomSheet> {
         _f.status == 'RELEASING' &&
         _f.sort == 'POPULARITY_DESC';
     final year = DateTime.now().year;
-    return Container(
-      height: MediaQuery.sizeOf(context).height * .88,
-      decoration: BoxDecoration(
-        color: colors.background,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      child: Column(
-        children: [
-          const SizedBox(height: 10),
-          Container(
-            width: 36,
-            height: 4,
-            decoration: BoxDecoration(
-              color: colors.border,
-              borderRadius: BorderRadius.circular(4),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 12, 12, 8),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Filters',
-                    style: AppTypography.sans(color: colors.text, fontSize: 24),
-                  ),
+    return CatalogFilters(
+      onReset: () => setState(() {
+        _top100 = false;
+        _f = BrowseFilter(
+          type: _f.type,
+          search: widget.initialFilter.search,
+          isAdult: SettingsManager().showAdultContent,
+        );
+      }),
+      onApply: () {
+        _f.isAdult = SettingsManager().showAdultContent;
+        widget.onApply(_f.copyWith(), _top100);
+        Navigator.pop(context);
+      },
+      sections: [
+        filterSection(
+          context,
+          'Genre',
+          _genres
+              .where((g) => SettingsManager().showAdultContent || g != 'Hentai')
+              .map(
+                (g) => _chip(
+                  g,
+                  _f.genres.contains(g),
+                  () => _toggle(_f.genres, g),
                 ),
-                IconButton(
-                  tooltip: 'Close filters',
-                  icon: const Icon(LucideIcons.x),
-                  onPressed: () => Navigator.pop(context),
-                ),
-              ],
-            ),
-          ),
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                _section(
-                  'Genre',
-                  _genres
-                      .where(
-                        (g) =>
-                            SettingsManager().showAdultContent || g != 'Hentai',
-                      )
-                      .map(
-                        (g) => _chip(
-                          g,
-                          _f.genres.contains(g),
-                          () => _toggle(_f.genres, g),
-                        ),
-                      )
-                      .toList(),
-                ),
-                _section(
-                  'Format',
-                  formats.entries
-                      .where(
-                        (e) => anime
-                            ? !['MANGA', 'NOVEL', 'ONE_SHOT'].contains(e.key)
-                            : ['MANGA', 'NOVEL', 'ONE_SHOT'].contains(e.key),
-                      )
-                      .map(
-                        (e) => _chip(
-                          e.value,
-                          _f.format == e.key,
-                          () => _f.format = _f.format == e.key ? null : e.key,
-                        ),
-                      )
-                      .toList(),
-                ),
-                _section('Tags', [
-                  for (final tag in tagOptions)
-                    _chip(
-                      tag,
-                      _f.tags.contains(tag),
-                      () => _toggle(_f.tags, tag),
-                    ),
-                ]),
-                if (anime)
-                  _section(
-                    'Season',
-                    seasonColors.keys
-                        .map(
-                          (season) => _chip(
-                            season[0] + season.substring(1).toLowerCase(),
-                            _f.season == season,
-                            () =>
-                                _f.season = _f.season == season ? null : season,
-                            tint: seasonColors[season],
-                          ),
-                        )
-                        .toList(),
-                  ),
-                Text(
-                  'Year',
-                  style: TextStyle(color: colors.textMuted, fontSize: 14),
-                ),
-                const SizedBox(height: 8),
-                SizedBox(
-                  height:
-                      ThadamOutlineChip.minHeight *
-                      MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 3.0),
-                  child: ListView.builder(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: year + 2 - 1940 + 1,
-                    itemBuilder: (context, index) {
-                      final y = year + 2 - index;
-                      return Padding(
-                        padding: const EdgeInsets.only(right: 8),
-                        child: _chip('$y', _f.year == y, () {
-                          _f.year = _f.year == y ? null : y;
-                          if (!anime && _f.year == null) _f.season = null;
-                        }),
-                      );
-                    },
-                  ),
-                ),
-                const SizedBox(height: 22),
-                _section(
-                  'Status',
-                  {
-                        'RELEASING': 'Releasing',
-                        'FINISHED': 'Finished',
-                        'NOT_YET_RELEASED': 'Not yet released',
-                        'CANCELLED': 'Cancelled',
-                        'HIATUS': 'Hiatus',
-                      }.entries
-                      .map(
-                        (e) => _chip(
-                          e.value,
-                          _f.status == e.key,
-                          () => _f.status = _f.status == e.key ? null : e.key,
-                        ),
-                      )
-                      .toList(),
-                ),
-                _section('Sort by', [
-                  for (final entry in sorts.entries)
-                    _chip(
-                      entry.value.$1,
-                      !_top100 && !airing && _f.sort == entry.key,
-                      () {
-                        if (airing && entry.key == 'POPULARITY_DESC') {
-                          _f.status = null;
-                        }
-                        _f.sort = entry.key;
-                        _top100 = false;
-                      },
-                      icon: entry.value.$2,
-                    ),
-                  _chip('Top 100', _top100, () {
-                    _f.sort = 'SCORE_DESC';
-                    _top100 = true;
-                  }, icon: LucideIcons.trophy),
-                  if (anime)
-                    _chip('Airing', airing, () {
-                      _f.sort = 'POPULARITY_DESC';
-                      _f.status = 'RELEASING';
-                      _top100 = false;
-                    }, icon: LucideIcons.radio),
-                ]),
-              ],
-            ),
-          ),
-          Container(
-            decoration: BoxDecoration(
-              border: Border(top: BorderSide(color: colors.border)),
-            ),
-            padding: const EdgeInsets.all(16),
-            child: SafeArea(
-              top: false,
-              child: Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size(0, 44),
-                        shape: const StadiumBorder(),
-                        side: BorderSide(
-                          color: colors.text.withValues(alpha: .29),
-                        ),
-                      ),
-                      onPressed: () => setState(() {
-                        _top100 = false;
-                        _f = BrowseFilter(
-                          type: _f.type,
-                          search: widget.initialFilter.search,
-                          isAdult: SettingsManager().showAdultContent,
-                        );
-                      }),
-                      child: const Text('Reset'),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: FilledButton(
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size(0, 44),
-                        shape: const StadiumBorder(),
-                      ),
-                      onPressed: () {
-                        _f.isAdult = SettingsManager().showAdultContent;
-                        widget.onApply(_f.copyWith(), _top100);
-                        Navigator.pop(context);
-                      },
-                      child: const Text('Apply Filters'),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _BrowseListRow extends StatelessWidget {
-  final MediaItem item;
-  final VoidCallback onTap;
-
-  const _BrowseListRow({super.key, required this.item, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.thadamColors;
-    return ThadamTappable(
-      onTap: onTap,
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 10),
-        padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(
-          color: colors.surface,
-          borderRadius: BorderRadius.circular(AppConstants.cardRadius),
-          border: Border.all(color: colors.border),
+              )
+              .toList(),
         ),
-        child: Row(
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: ThadamMediaImage(
-                isAdult: item.isAdult,
-                imageUrl: item.coverImage,
-                width: 58,
-                height: 82,
-                memCacheWidth: (58 * MediaQuery.devicePixelRatioOf(context))
-                    .ceil(),
-                fadeInDuration: Duration.zero,
-                fadeOutDuration: Duration.zero,
-                fit: BoxFit.cover,
-                errorWidget: (_, __, ___) => Container(
-                  width: 58,
-                  height: 82,
-                  color: colors.surfaceRaised,
-                  child: Icon(LucideIcons.image_off, color: colors.textMuted),
+        filterSection(
+          context,
+          'Format',
+          formats.entries
+              .where(
+                (e) => anime
+                    ? !['MANGA', 'NOVEL', 'ONE_SHOT'].contains(e.key)
+                    : ['MANGA', 'NOVEL', 'ONE_SHOT'].contains(e.key),
+              )
+              .map(
+                (e) => _chip(
+                  e.value,
+                  _f.format == e.key,
+                  () => _f.format = _f.format == e.key ? null : e.key,
                 ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    item.title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTypography.sans(
-                      color: colors.text,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: [
-                      if (item.format != null)
-                        _miniBadge(context, item.format!.replaceAll('_', ' ')),
-                      if (item.status != null)
-                        _miniBadge(
-                          context,
-                          item.status!.replaceAll('_', ' '),
-                          icon: item.status == 'FINISHED'
-                              ? LucideIcons.circle_check
-                              : null,
-                        ),
-                      if (item.streamingServices.isNotEmpty)
-                        StreamingServiceBadges(
-                          services: item.streamingServices,
-                        ),
-                      if (item.averageScore != null)
-                        _miniBadge(
-                          context,
-                          '${(item.averageScore! / 10).toStringAsFixed(1)} / 10',
-                        ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            Icon(LucideIcons.chevron_right, color: colors.textMuted, size: 17),
-          ],
+              )
+              .toList(),
         ),
-      ),
-    );
-  }
-
-  Widget _miniBadge(BuildContext context, String text, {IconData? icon}) {
-    final colors = context.thadamColors;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-      decoration: BoxDecoration(
-        color: colors.surfaceRaised,
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (icon != null) ...[
-            Icon(icon, size: 11, color: colors.textMuted),
-            const SizedBox(width: 4),
-          ],
-          Flexible(
-            child: Text(
-              text,
-              style: AppTypography.monoLabel(
-                color: colors.textMuted,
-                fontSize: 10,
-              ),
-            ),
+        filterSection(context, 'Tags', [
+          for (final tag in tagOptions)
+            _chip(tag, _f.tags.contains(tag), () => _toggle(_f.tags, tag)),
+        ]),
+        if (anime)
+          filterSection(
+            context,
+            'Season',
+            seasonColors.keys
+                .map(
+                  (season) => _chip(
+                    season[0] + season.substring(1).toLowerCase(),
+                    _f.season == season,
+                    () => _f.season = _f.season == season ? null : season,
+                    tint: seasonColors[season],
+                  ),
+                )
+                .toList(),
           ),
-        ],
-      ),
+        Text('Year', style: TextStyle(color: colors.textMuted, fontSize: 14)),
+        const SizedBox(height: 8),
+        SizedBox(
+          height:
+              ThadamOutlineChip.minHeight *
+              MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 3.0),
+          child: ListView.builder(
+            scrollDirection: Axis.horizontal,
+            itemCount: year + 2 - 1940 + 1,
+            itemBuilder: (context, index) {
+              final y = year + 2 - index;
+              return Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: _chip('$y', _f.year == y, () {
+                  _f.year = _f.year == y ? null : y;
+                  if (!anime && _f.year == null) _f.season = null;
+                }),
+              );
+            },
+          ),
+        ),
+        const SizedBox(height: 22),
+        filterSection(
+          context,
+          'Status',
+          {
+                'RELEASING': 'Releasing',
+                'FINISHED': 'Finished',
+                'NOT_YET_RELEASED': 'Not yet released',
+                'CANCELLED': 'Cancelled',
+                'HIATUS': 'Hiatus',
+              }.entries
+              .map(
+                (e) => _chip(
+                  e.value,
+                  _f.status == e.key,
+                  () => _f.status = _f.status == e.key ? null : e.key,
+                ),
+              )
+              .toList(),
+        ),
+        filterSection(context, 'Sort by', [
+          for (final entry in sorts.entries)
+            _chip(
+              entry.value.$1,
+              !_top100 && !airing && _f.sort == entry.key,
+              () {
+                if (airing && entry.key == 'POPULARITY_DESC') {
+                  _f.status = null;
+                }
+                _f.sort = entry.key;
+                _top100 = false;
+              },
+              icon: entry.value.$2,
+            ),
+          _chip('Top 100', _top100, () {
+            _f.sort = 'SCORE_DESC';
+            _top100 = true;
+          }, icon: LucideIcons.trophy),
+          if (anime)
+            _chip('Airing', airing, () {
+              _f.sort = 'POPULARITY_DESC';
+              _f.status = 'RELEASING';
+              _top100 = false;
+            }, icon: LucideIcons.radio),
+        ]),
+      ],
     );
   }
 }

@@ -225,7 +225,10 @@ class AppearanceSettingsScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          'Track anime and manga with Thadam.',
+                          SettingsManager().activeProvider ==
+                                  AppServiceProvider.mangabaka
+                              ? 'Track your reading with Thadam.'
+                              : 'Track anime and manga with Thadam.',
                           style: AppTypography.sans(
                             color: colors.textMuted,
                             fontSize: 14,

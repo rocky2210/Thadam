@@ -15,7 +15,7 @@ class ProfileMediaSummaries extends StatelessWidget {
     final format = MaterialLocalizations.of(context).formatDecimal;
     return Column(
       children: [
-        _MediaSummaryCard(
+        ProfileMediaSummaryCard(
           title: 'Anime',
           icon: LucideIcons.film,
           count: profile.animeCount,
@@ -30,7 +30,7 @@ class ProfileMediaSummaries extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 12),
-        _MediaSummaryCard(
+        ProfileMediaSummaryCard(
           title: 'Manga',
           icon: LucideIcons.book_open,
           count: profile.mangaCount,
@@ -54,8 +54,9 @@ class ProfileMediaSummaries extends StatelessWidget {
       : (deviation / 10).toStringAsFixed(1);
 }
 
-class _MediaSummaryCard extends StatelessWidget {
-  const _MediaSummaryCard({
+class ProfileMediaSummaryCard extends StatelessWidget {
+  const ProfileMediaSummaryCard({
+    super.key,
     required this.title,
     required this.icon,
     required this.count,

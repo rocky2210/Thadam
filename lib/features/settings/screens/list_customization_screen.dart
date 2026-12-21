@@ -1,3 +1,4 @@
+import 'package:thadam/features/mangabaka/statuses.dart';
 import 'package:flutter/material.dart';
 import 'package:thadam/features/settings/widgets/settings_picker.dart';
 import 'package:thadam/features/settings/widgets/settings_tile.dart';
@@ -52,14 +53,17 @@ class _ListCustomizationScreenState extends State<ListCustomizationScreen>
     super.dispose();
   }
 
+  bool get _mangaBaka => _s.activeProvider == AppServiceProvider.mangabaka;
   AppListStyle get _currentStyle => _tab == _ScopeTab.library
-      ? _s.resolvedAnimeListStyle
+      ? (_mangaBaka ? _s.resolvedMangaListStyle : _s.resolvedAnimeListStyle)
       : _s.resolvedBrowseListStyle;
 
   void _setStyle(AppListStyle style) {
     if (_tab == _ScopeTab.library) {
       _s.separateListStyles
-          ? _s.setAnimeListStyle(style)
+          ? (_mangaBaka
+                ? _s.setMangaListStyle(style)
+                : _s.setAnimeListStyle(style))
           : _s.setListStyle(style);
     } else {
       _s.separateListStyles
@@ -69,13 +73,17 @@ class _ListCustomizationScreenState extends State<ListCustomizationScreen>
   }
 
   int get _currentCols => _tab == _ScopeTab.library
-      ? _s.resolvedAnimeGridColumnCount
+      ? (_mangaBaka
+            ? _s.resolvedMangaGridColumnCount
+            : _s.resolvedAnimeGridColumnCount)
       : _s.resolvedBrowseGridColumnCount;
 
   void _setCols(int v) {
     if (_tab == _ScopeTab.library) {
       _s.separateGridColumnCounts
-          ? _s.setAnimeGridColumnCount(v)
+          ? (_mangaBaka
+                ? _s.setMangaGridColumnCount(v)
+                : _s.setAnimeGridColumnCount(v))
           : _s.setGridColumnCount(v);
     } else {
       _s.separateGridColumnCounts
@@ -339,15 +347,18 @@ class _ListCustomizationScreenState extends State<ListCustomizationScreen>
             SettingsSwitchTile(
               icon: LucideIcons.chart_column,
               title: 'Show progress',
-              subtitle: 'Display episode/chapter count on cards.',
+              subtitle: _mangaBaka
+                  ? 'Display chapter count on cards.'
+                  : 'Display episode/chapter count on cards.',
               value: _s.showProgressInList,
               onChanged: _s.setShowProgressInList,
             ),
             SettingsSwitchTile(
               icon: LucideIcons.hourglass,
               title: 'Show remaining count',
-              subtitle:
-                  'Show how many episodes/chapters are left instead of watched.',
+              subtitle: _mangaBaka
+                  ? 'Show how many chapters are left.'
+                  : 'Show how many episodes/chapters are left instead of watched.',
               value: _s.showRemainingProgress,
               onChanged: _s.setShowRemainingProgress,
             ),
@@ -366,13 +377,14 @@ class _ListCustomizationScreenState extends State<ListCustomizationScreen>
               value: _s.showScoreInList,
               onChanged: _s.setShowScoreInList,
             ),
-            SettingsSwitchTile(
-              icon: LucideIcons.clock,
-              title: 'Show airing countdown',
-              subtitle: 'Show next episode countdown for airing anime.',
-              value: _s.showAiringInList,
-              onChanged: _s.setShowAiringInList,
-            ),
+            if (!_mangaBaka)
+              SettingsSwitchTile(
+                icon: LucideIcons.clock,
+                title: 'Show airing countdown',
+                subtitle: 'Show next episode countdown for airing anime.',
+                value: _s.showAiringInList,
+                onChanged: _s.setShowAiringInList,
+              ),
           ],
         ),
         SettingsGroup(
@@ -392,34 +404,43 @@ class _ListCustomizationScreenState extends State<ListCustomizationScreen>
           title: 'DEFAULT LIST TAB',
           inset: 0,
           children: [
-            _DefaultListTabSelector(
-              label: 'Anime',
-              value: _s.animeDefaultTab,
-              labels: const {
-                'ALL': 'All',
-                'CURRENT': 'Watching',
-                'PLANNING': 'Plan to watch',
-                'COMPLETED': 'Completed',
-                'PAUSED': 'On hold',
-                'DROPPED': 'Dropped',
-                'REPEATING': 'Rewatching',
-              },
-              onChanged: _s.setAnimeDefaultTab,
-            ),
-            _DefaultListTabSelector(
-              label: 'Manga',
-              value: _s.mangaDefaultTab,
-              labels: const {
-                'ALL': 'All',
-                'CURRENT': 'Reading',
-                'PLANNING': 'Plan to read',
-                'COMPLETED': 'Completed',
-                'PAUSED': 'On hold',
-                'DROPPED': 'Dropped',
-                'REPEATING': 'Rereading',
-              },
-              onChanged: _s.setMangaDefaultTab,
-            ),
+            if (_mangaBaka)
+              _DefaultListTabSelector(
+                label: 'MangaBaka',
+                value: _s.mangaBakaDefaultTab,
+                labels: mangaBakaTabs,
+                onChanged: _s.setMangaBakaDefaultTab,
+              )
+            else ...[
+              _DefaultListTabSelector(
+                label: 'Anime',
+                value: _s.animeDefaultTab,
+                labels: const {
+                  'ALL': 'All',
+                  'CURRENT': 'Watching',
+                  'PLANNING': 'Plan to watch',
+                  'COMPLETED': 'Completed',
+                  'PAUSED': 'On hold',
+                  'DROPPED': 'Dropped',
+                  'REPEATING': 'Rewatching',
+                },
+                onChanged: _s.setAnimeDefaultTab,
+              ),
+              _DefaultListTabSelector(
+                label: 'Manga',
+                value: _s.mangaDefaultTab,
+                labels: const {
+                  'ALL': 'All',
+                  'CURRENT': 'Reading',
+                  'PLANNING': 'Plan to read',
+                  'COMPLETED': 'Completed',
+                  'PAUSED': 'On hold',
+                  'DROPPED': 'Dropped',
+                  'REPEATING': 'Rereading',
+                },
+                onChanged: _s.setMangaDefaultTab,
+              ),
+            ],
           ],
         ),
         const SizedBox(height: 24),

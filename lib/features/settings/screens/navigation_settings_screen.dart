@@ -20,7 +20,16 @@ class NavigationSettingsScreen extends StatelessWidget {
     return ListenableBuilder(
       listenable: settings,
       builder: (context, _) {
-        final pageOrder = settings.navigationOrder;
+        final mangaBaka =
+            settings.activeProvider == AppServiceProvider.mangabaka;
+        String label(AppStartPage page) =>
+            mangaBaka && page == AppStartPage.list ? 'My Library' : page.label;
+        final pageOrder = settings.navigationOrder
+            .where((page) => !mangaBaka || page != AppStartPage.calendar)
+            .toList();
+        final start = pageOrder.contains(settings.defaultStartPage)
+            ? settings.defaultStartPage
+            : AppStartPage.home;
         return Scaffold(
           backgroundColor: colors.background,
           appBar: AppBar(
@@ -62,13 +71,15 @@ class NavigationSettingsScreen extends StatelessWidget {
                           SettingsTile(
                             icon: LucideIcons.house,
                             title: 'Start Page',
-                            subtitle: settings.defaultStartPage.label,
+                            subtitle: label(start),
                             onTap: () => showSettingsPicker<AppStartPage>(
                               context,
                               title: 'Start Page',
-                              selected: settings.defaultStartPage,
-                              options: AppStartPage.values,
-                              label: (page) => page.label,
+                              selected: start,
+                              options: AppStartPage.values
+                                  .where(pageOrder.contains)
+                                  .toList(),
+                              label: label,
                               select: settings.setDefaultStartPage,
                             ),
                           ),
@@ -143,11 +154,11 @@ class NavigationSettingsScreen extends StatelessWidget {
                                 navigationPageIcon(page),
                                 color: colors.textMuted,
                               ),
-                              title: Text(page.label),
+                              title: Text(label(page)),
                               trailing: ReorderableDragStartListener(
                                 index: index,
                                 child: Tooltip(
-                                  message: 'Drag to move ${page.label}',
+                                  message: 'Drag to move ${label(page)}',
                                   child: SizedBox.square(
                                     dimension: 44,
                                     child: Icon(

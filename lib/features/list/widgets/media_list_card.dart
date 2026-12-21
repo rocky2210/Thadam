@@ -10,6 +10,10 @@ import 'package:thadam/features/list/models/media_list_models.dart';
 
 class MediaListCard extends StatelessWidget {
   final MediaListEntry entry;
+  // Some catalogs track fractional chapters. Keep the integer model intact.
+  final ({num progress, num? total})? chapterCounts;
+  num get _progress => chapterCounts?.progress ?? entry.progress;
+  num? get _chapters => chapterCounts?.total ?? entry.chapters;
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
   final VoidCallback? onIncrement;
@@ -23,6 +27,7 @@ class MediaListCard extends StatelessWidget {
   const MediaListCard({
     super.key,
     required this.entry,
+    this.chapterCounts,
     this.onTap,
     this.onLongPress,
     this.onIncrement,
@@ -131,9 +136,9 @@ class MediaListCard extends StatelessWidget {
   Widget _buildGridTopBadges(BuildContext context, SettingsManager settings) {
     final colors = context.thadamColors;
     final isAnime = entry.type == 'ANIME';
-    final total = isAnime ? entry.episodes : entry.chapters;
+    final total = isAnime ? entry.episodes : _chapters;
     final prefix = isAnime ? 'Ep. ' : 'Ch. ';
-    final progress = entry.progress;
+    final progress = _progress;
     final airing = entry.nextAiringEpisode;
     final remaining = (total != null && total > progress)
         ? total - progress
@@ -285,6 +290,8 @@ class MediaListCard extends StatelessWidget {
   Widget _buildComfortableRow(BuildContext context) =>
       _buildReferenceRow(context, comfortable: true);
 
+  static const _compactActionWidth = 48.0;
+
   Widget _buildCompactRow(BuildContext context) =>
       _buildReferenceRow(context, comfortable: false);
 
@@ -292,14 +299,12 @@ class MediaListCard extends StatelessWidget {
     final colors = context.thadamColors;
     final settings = SettingsManager();
     final anime = entry.type == 'ANIME';
-    final total = anime ? entry.episodes : entry.chapters;
+    final total = anime ? entry.episodes : _chapters;
     final knownTotal = total != null && total > 0;
     final border = colors.isDark ? const Color(0xFF3D4446) : colors.border;
     final coverWidth = comfortable ? 88.0 : 66.0;
-    final actionWidth = comfortable ? 60.0 : 48.0;
-    final count = knownTotal
-        ? '${entry.progress} / $total'
-        : '${entry.progress}';
+    final actionWidth = comfortable ? 60.0 : _compactActionWidth;
+    final count = knownTotal ? '$_progress / $total' : '$_progress';
     final showAction = settings.showQuickProgress;
 
     Widget timer(String countdown) => Align(
@@ -407,7 +412,7 @@ class MediaListCard extends StatelessWidget {
                                     Expanded(
                                       child: metric(
                                         anime ? 'Watched' : 'Read',
-                                        '${entry.progress}',
+                                        '$_progress',
                                         primary: true,
                                       ),
                                     ),
@@ -443,7 +448,7 @@ class MediaListCard extends StatelessWidget {
                               SizedBox(
                                 height: showTimer || comfortable ? 8 : 18,
                               ),
-                              _progressBar(colors, total, entry.progress),
+                              _progressBar(colors, total, _progress),
                             ],
                           ],
                         );
@@ -478,11 +483,11 @@ class MediaListCard extends StatelessWidget {
     Color border, {
     required bool comfortable,
     required bool anime,
-    required int? total,
+    required num? total,
   }) {
     final completed = entry.status == 'COMPLETED';
     final planning = entry.status == 'PLANNING';
-    final atEnd = total != null && total > 0 && entry.progress >= total;
+    final atEnd = total != null && total > 0 && _progress >= total;
     final callback = completed
         ? null
         : planning
@@ -561,201 +566,150 @@ class MediaListCard extends StatelessWidget {
   }) {
     final colors = context.thadamColors;
     final settings = SettingsManager();
-    final total = entry.type == 'ANIME' ? entry.episodes : entry.chapters;
+    final total = entry.type == 'ANIME' ? entry.episodes : _chapters;
     final count = total != null && total > 0
-        ? '${entry.progress} / $total'
-        : '${entry.progress}';
-    return GestureDetector(
-      onTap: onTap,
-      onLongPress: onLongPress,
-      child: Container(
-        margin:
-            padding ?? const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
-        padding: const EdgeInsets.all(8),
-        decoration: BoxDecoration(
-          color: colors.isDark ? const Color(0xFF101214) : colors.surface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: colors.isDark ? const Color(0xFF3D4446) : colors.border,
-          ),
-        ),
-        child: Row(
-          children: [
-            _buildCoverImage(colors, width: coverWidth, height: coverHeight),
-            const SizedBox(width: 10),
-            Expanded(
-              child: ConstrainedBox(
-                constraints: BoxConstraints(minHeight: coverHeight),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  crossAxisAlignment: CrossAxisAlignment.start,
+        ? '$_progress / $total'
+        : '$_progress';
+    final border = colors.isDark ? const Color(0xFF3D4446) : colors.border;
+    final showAction = settings.showQuickProgress;
+    return Container(
+      margin:
+          padding ?? const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: colors.isDark ? const Color(0xFF101214) : colors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: border),
+      ),
+      child: Stack(
+        children: [
+          Padding(
+            padding: EdgeInsets.only(
+              right: showAction ? _compactActionWidth : 0,
+            ),
+            child: GestureDetector(
+              onTap: onTap,
+              onLongPress: onLongPress,
+              behavior: HitTestBehavior.opaque,
+              child: Padding(
+                padding: const EdgeInsets.all(8),
+                child: Row(
                   children: [
-                    Text(
-                      entry.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.sans(
-                        color: colors.text,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                      ),
+                    _buildCoverImage(
+                      colors,
+                      width: coverWidth,
+                      height: coverHeight,
                     ),
-                    const SizedBox(height: 9),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: settings.showAiringInList
-                              ? _withAiringClock(() {
-                                  final countdown = _subtitleText();
-                                  return countdown.isEmpty
-                                      ? const SizedBox.shrink()
-                                      : _airingSubtitle(colors, countdown);
-                                })
-                              : const SizedBox.shrink(),
-                        ),
-                        if (settings.showProgressInList) ...[
-                          const SizedBox(width: 6),
-                          Flexible(
-                            fit: FlexFit.tight,
-                            child: Text(
-                              count,
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(minHeight: coverHeight),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              entry.title,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              textAlign: TextAlign.right,
                               style: AppTypography.sans(
-                                color: colors.forStatus(entry.status),
-                                fontSize: 11,
+                                color: colors.text,
+                                fontSize: 14,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
-                          ),
-                        ],
-                      ],
-                    ),
-                    if (showScore &&
-                        settings.showScoreInList &&
-                        entry.score > 0) ...[
-                      const SizedBox(height: 6),
-                      Row(
-                        children: [
-                          Icon(LucideIcons.star, size: 12, color: colors.star),
-                          const SizedBox(width: 4),
-                          Text(
-                            _formatScore(entry.score, settings.scoreFormat),
-                            style: AppTypography.sans(
-                              color: colors.textMuted,
-                              fontSize: 11,
+                            const SizedBox(height: 9),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: settings.showAiringInList
+                                      ? _withAiringClock(() {
+                                          final countdown = _subtitleText();
+                                          return countdown.isEmpty
+                                              ? const SizedBox.shrink()
+                                              : _airingSubtitle(
+                                                  colors,
+                                                  countdown,
+                                                );
+                                        })
+                                      : const SizedBox.shrink(),
+                                ),
+                                if (settings.showProgressInList) ...[
+                                  const SizedBox(width: 6),
+                                  Flexible(
+                                    fit: FlexFit.tight,
+                                    child: Text(
+                                      count,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      textAlign: TextAlign.right,
+                                      style: AppTypography.sans(
+                                        color: colors.forStatus(entry.status),
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ],
                             ),
-                          ),
-                        ],
+                            if (showScore &&
+                                settings.showScoreInList &&
+                                entry.score > 0) ...[
+                              const SizedBox(height: 6),
+                              Row(
+                                children: [
+                                  Icon(
+                                    LucideIcons.star,
+                                    size: 12,
+                                    color: colors.star,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    _formatScore(
+                                      entry.score,
+                                      settings.scoreFormat,
+                                    ),
+                                    style: AppTypography.sans(
+                                      color: colors.textMuted,
+                                      fontSize: 11,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                            if (settings.showProgressInList) ...[
+                              const SizedBox(height: 10),
+                              _withAiringClock(
+                                () => _progressBar(colors, total, _progress),
+                              ),
+                            ],
+                          ],
+                        ),
                       ),
-                    ],
-                    if (settings.showProgressInList) ...[
-                      const SizedBox(height: 10),
-                      _withAiringClock(
-                        () => _progressBar(colors, total, entry.progress),
-                      ),
-                    ],
+                    ),
                   ],
                 ),
               ),
             ),
-            if (settings.showQuickProgress) ...[
-              const SizedBox(width: 8),
-              _buildQuickActionButton(colors, total, entry.progress),
-            ],
-          ],
-        ),
+          ),
+          if (showAction)
+            Positioned(
+              right: 0,
+              top: 0,
+              bottom: 0,
+              width: _compactActionWidth,
+              child: _referenceAction(
+                colors,
+                border,
+                comfortable: false,
+                anime: entry.type == 'ANIME',
+                total: total,
+              ),
+            ),
+        ],
       ),
-    );
-  }
-
-  // ─── Quick Action +1 Button ────────────
-
-  Widget _buildQuickActionButton(
-    ThadamColors colors,
-    int? total,
-    int progress,
-  ) {
-    final isCompleted = entry.status.toUpperCase() == 'COMPLETED';
-
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        if (isCompleted)
-          Tooltip(
-            message: 'Completed',
-            child: Container(
-              width: 34,
-              height: 34,
-              decoration: BoxDecoration(
-                color: colors.success.withValues(alpha: 0.16),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(
-                  color: colors.success.withValues(alpha: 0.45),
-                ),
-              ),
-              child: Icon(
-                LucideIcons.circle_check,
-                color: colors.success,
-                size: 17,
-              ),
-            ),
-          ),
-        if (entry.status.toUpperCase() == 'PLANNING' && onStatusSelect != null)
-          Material(
-            color: Colors.transparent,
-            child: InkWell(
-              onTap: onStatusSelect,
-              borderRadius: BorderRadius.circular(8),
-              child: Container(
-                height: 36,
-                width: 46,
-                decoration: BoxDecoration(
-                  color: colors.surfaceRaised,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: colors.border),
-                ),
-                child: Icon(LucideIcons.clock, color: colors.accent, size: 18),
-              ),
-            ),
-          ),
-        if (onIncrement != null &&
-            !isCompleted &&
-            entry.status.toUpperCase() != 'PLANNING')
-          Material(
-            color: Colors.transparent,
-            child: InkWell(
-              onTap: onIncrement,
-              borderRadius: BorderRadius.circular(8),
-              child: Container(
-                height: 36,
-                width: 46,
-                decoration: BoxDecoration(
-                  color: colors.forStatus(entry.status).withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: colors
-                        .forStatus(entry.status)
-                        .withValues(alpha: 0.35),
-                  ),
-                ),
-                child: Center(
-                  child: Text(
-                    '+',
-                    style: AppTypography.sans(
-                      color: colors.forStatus(entry.status),
-                      fontWeight: FontWeight.bold,
-                      fontSize: 20,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-      ],
     );
   }
 
@@ -875,7 +829,7 @@ class MediaListCard extends StatelessWidget {
     return entry.mediaStatus == 'FINISHED' && knownTotal ? total : null;
   }
 
-  Widget _progressBar(ThadamColors colors, int? total, int progress) {
+  Widget _progressBar(ThadamColors colors, num? total, num progress) {
     final statusColor = colors.forStatus(entry.status);
     final knownTotal = total != null && total > 0;
     final value = knownTotal

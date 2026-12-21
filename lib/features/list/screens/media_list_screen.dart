@@ -24,6 +24,7 @@ import 'package:thadam/features/list/services/media_list_store.dart';
 import 'package:thadam/features/list/models/media_list_models.dart';
 import 'package:thadam/features/list/models/custom_list_options.dart';
 import 'package:thadam/features/list/screens/custom_lists_screen.dart';
+import 'package:thadam/features/list/widgets/list_back_to_top_button.dart';
 import 'package:thadam/features/list/widgets/media_list_card.dart';
 import 'package:thadam/features/list/widgets/thadam_list_tab_bar.dart';
 import 'package:thadam/features/detail/screens/media_detail_screen.dart';
@@ -901,28 +902,10 @@ class _MediaListScreenState extends State<MediaListScreen>
 
         return Scaffold(
           backgroundColor: colors.background,
-          floatingActionButton: AnimatedSlide(
-            duration: AppMotion.fast,
-            offset: _showScrollToTop ? Offset.zero : const Offset(0, 1.6),
-            child: AnimatedOpacity(
-              duration: AppMotion.fast,
-              opacity: _showScrollToTop ? 1 : 0,
-              child: Padding(
-                padding: EdgeInsets.only(
-                  bottom: context.bottomBarPadding > 20
-                      ? context.bottomBarPadding - 20
-                      : 12,
-                ),
-                child: FloatingActionButton.small(
-                  heroTag: 'my-list-scroll-top',
-                  tooltip: 'Back to top',
-                  onPressed: _showScrollToTop ? _scrollToTop : null,
-                  backgroundColor: colors.surface,
-                  foregroundColor: colors.accent,
-                  child: const Icon(LucideIcons.arrow_up, size: 26),
-                ),
-              ),
-            ),
+          floatingActionButton: ListBackToTopButton(
+            visible: _showScrollToTop,
+            onPressed: _scrollToTop,
+            heroTag: 'my-list-scroll-top',
           ),
           floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
           appBar: AppBar(

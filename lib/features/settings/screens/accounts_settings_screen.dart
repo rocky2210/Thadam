@@ -1,6 +1,8 @@
+import 'package:thadam/features/settings/widgets/account_picker.dart';
 import 'package:thadam/core/widgets/thadam_snack_bar.dart';
 import 'package:thadam/core/widgets/design/thadam_spinner.dart';
 import 'package:flutter/material.dart';
+import 'package:thadam/features/mangabaka/account.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:thadam/core/theme/thadam_colors.dart';
@@ -32,6 +34,9 @@ class _AccountsSettingsScreenState extends State<AccountsSettingsScreen> {
       listenable: Listenable.merge([_auth, _settings]),
       builder: (context, _) {
         final activeProvider = _settings.activeProvider;
+        if (activeProvider == AppServiceProvider.mangabaka) {
+          return const MangaBakaAccount();
+        }
         final isAuthenticating = _auth.isAuthenticating;
         final currentAccount = _auth.currentAccount;
         final providerAccounts = _auth.accountsFor(activeProvider.name);
@@ -42,13 +47,18 @@ class _AccountsSettingsScreenState extends State<AccountsSettingsScreen> {
             backgroundColor: colors.background,
             surfaceTintColor: Colors.transparent,
             title: Text(
-              'AniList account',
+              'Accounts',
               style: AppTypography.display(color: colors.text, fontSize: 18),
             ),
           ),
           body: ListView(
             padding: const EdgeInsets.symmetric(vertical: 12),
             children: [
+              ProviderSelector(
+                onConnect: () {
+                  if (!isAuthenticating) _showConnectOptions(activeProvider);
+                },
+              ),
               // Authenticating banner
               if (isAuthenticating)
                 Container(
@@ -188,32 +198,6 @@ class _AccountsSettingsScreenState extends State<AccountsSettingsScreen> {
                 ],
               ),
 
-              SettingsGroup(
-                title: 'All connected accounts',
-                children: [
-                  if (_auth.accounts.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 20,
-                        vertical: 8,
-                      ),
-                      child: Text(
-                        'No accounts connected yet across any service.',
-                        style: AppTypography.sans(
-                          color: colors.textMuted,
-                          fontSize: 13,
-                        ),
-                      ),
-                    )
-                  else
-                    ..._auth.accounts.map((acc) {
-                      final isCurrent =
-                          currentAccount?.id == acc.id &&
-                          currentAccount?.provider == acc.provider;
-                      return _buildAccountCard(acc, isCurrent);
-                    }),
-                ],
-              ),
               const SizedBox(height: 24),
             ],
           ),
@@ -237,7 +221,7 @@ class _AccountsSettingsScreenState extends State<AccountsSettingsScreen> {
                     width: 44,
                     height: 44,
                     fit: BoxFit.cover,
-                    errorWidget: (_, __, ___) =>
+                    errorWidget: (_, _, _) =>
                         _avatarPlaceholder(colors, account.name),
                   )
                 : _avatarPlaceholder(colors, account.name),
@@ -261,46 +245,9 @@ class _AccountsSettingsScreenState extends State<AccountsSettingsScreen> {
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                    const SizedBox(width: 6),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: colors.surfaceRaised,
-                        borderRadius: BorderRadius.circular(4),
-                        border: Border.all(
-                          color: colors.border.withValues(alpha: 0.5),
-                        ),
-                      ),
-                      child: Text(
-                        account.providerDisplayName.toUpperCase(),
-                        style: AppTypography.display(
-                          color: colors.textMuted,
-                          fontSize: 9,
-                        ),
-                      ),
-                    ),
                     if (isActive) ...[
-                      const SizedBox(width: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: colors.accent.withValues(alpha: 0.2),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          'ACTIVE',
-                          style: AppTypography.display(
-                            color: colors.accent,
-                            fontSize: 10,
-                          ),
-                        ),
-                      ),
+                      const SizedBox(width: 8),
+                      const ActivePill(),
                     ],
                   ],
                 ),
@@ -526,13 +473,8 @@ class _AccountsSettingsScreenState extends State<AccountsSettingsScreen> {
     final colors = context.thadamColors;
     final controller = TextEditingController();
 
-    final label = switch (provider) {
-      AppServiceProvider.anilist => 'AniList Token',
-    };
-
-    final hint = switch (provider) {
-      AppServiceProvider.anilist => 'Paste personal access token',
-    };
+    const label = 'AniList Token';
+    const hint = 'Paste personal access token';
 
     showDialog(
       context: context,

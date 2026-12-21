@@ -1,15 +1,11 @@
-import 'package:thadam/features/browse/widgets/browse_media_card.dart';
-import 'package:thadam/features/streaming/widgets/streaming_service_badges.dart';
+import 'package:thadam/features/home/widgets/home_layout.dart';
+import 'package:thadam/features/home/widgets/featured_carousel.dart';
 import 'package:thadam/core/theme/season_palette.dart';
-import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
-import 'package:thadam/core/widgets/design/thadam_media_image.dart';
-import 'package:shimmer/shimmer.dart';
 import 'package:thadam/core/theme/thadam_colors.dart';
 import 'package:thadam/core/theme/app_typography.dart';
 import 'package:thadam/core/motion/app_motion.dart';
-import 'package:thadam/core/constants/app_constants.dart';
 import 'package:thadam/core/di/service_locator.dart';
 import 'package:thadam/core/widgets/design/thadam_refresh_indicator.dart';
 import 'package:thadam/features/auth/services/auth_service.dart';
@@ -20,7 +16,6 @@ import 'package:thadam/features/browse/models/browse_models.dart';
 import 'package:thadam/features/browse/screens/browse_screen.dart';
 import 'package:thadam/features/detail/screens/media_detail_screen.dart';
 import 'package:thadam/core/settings/settings_manager.dart';
-import 'package:thadam/features/settings/screens/accounts_settings_screen.dart';
 import 'package:thadam/core/widgets/design/thadam_nav.dart';
 
 enum _HomeMediaType { anime, manga }
@@ -155,7 +150,7 @@ class _HomeScreenState extends State<HomeScreen> {
               slivers: [
                 _buildAppBar(colors),
                 if (loading && !hasTitles)
-                  SliverToBoxAdapter(child: _ShimmerHome(colors: colors)),
+                  SliverToBoxAdapter(child: HomeShimmer(colors: colors)),
                 if (!hasTitles && (error != null || !loading))
                   SliverToBoxAdapter(
                     child: _ErrorState(
@@ -165,7 +160,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 if (data != null && data.trending.isNotEmpty)
                   SliverToBoxAdapter(
-                    child: _FeaturedCarousel(
+                    child: FeaturedCarousel(
+                      onTap: _openMedia,
                       key: ValueKey((_activeType, _showAdult)),
                       items: data.trending.take(8).toList(),
                     ),
@@ -188,32 +184,38 @@ class _HomeScreenState extends State<HomeScreen> {
                 if (data != null) ...[
                   if (getIt<AuthService>().isLoggedIn &&
                       data.recommended.isNotEmpty) ...[
-                    const _SectionHeader('RECOMMENDED FROM COMPLETED'),
-                    _HorizontalMediaRail(items: data.recommended),
+                    const HomeSectionHeader('RECOMMENDED FROM COMPLETED'),
+                    HomeMediaRail(onTap: _openMedia, items: data.recommended),
                   ],
                   if (data.trending.isNotEmpty) ...[
-                    _SectionHeader(
+                    HomeSectionHeader(
                       (_activeType == _HomeMediaType.anime
                           ? 'TRENDING ANIME'
                           : 'TRENDING MANGA'),
                     ),
-                    _HorizontalMediaRail(items: data.trending),
+                    HomeMediaRail(onTap: _openMedia, items: data.trending),
                   ],
                   if (data.popularThisSeason.isNotEmpty) ...[
-                    _SectionHeader('POPULAR THIS SEASON'),
-                    _HorizontalMediaRail(items: data.popularThisSeason),
+                    HomeSectionHeader('POPULAR THIS SEASON'),
+                    HomeMediaRail(
+                      onTap: _openMedia,
+                      items: data.popularThisSeason,
+                    ),
                   ],
                   if (data.upcomingNextSeason.isNotEmpty) ...[
-                    _SectionHeader('UPCOMING NEXT SEASON'),
-                    _HorizontalMediaRail(items: data.upcomingNextSeason),
+                    HomeSectionHeader('UPCOMING NEXT SEASON'),
+                    HomeMediaRail(
+                      onTap: _openMedia,
+                      items: data.upcomingNextSeason,
+                    ),
                   ],
                   if (data.mostPopular.isNotEmpty) ...[
-                    const _SectionHeader('MOST POPULAR'),
-                    _HorizontalMediaRail(items: data.mostPopular),
+                    const HomeSectionHeader('MOST POPULAR'),
+                    HomeMediaRail(onTap: _openMedia, items: data.mostPopular),
                   ],
                   if (data.topRated.isNotEmpty) ...[
-                    const _SectionHeader('TOP RATED'),
-                    _HorizontalMediaRail(items: data.topRated),
+                    const HomeSectionHeader('TOP RATED'),
+                    HomeMediaRail(onTap: _openMedia, items: data.topRated),
                   ],
                 ],
                 SliverToBoxAdapter(
@@ -227,77 +229,24 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildAppBar(ThadamColors colors) {
-    final activeProvider = SettingsManager().activeProvider;
-
-    return SliverAppBar(
-      floating: true,
-      backgroundColor: colors.background,
-      elevation: 0,
-      title: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            'THADAM',
-            style: AppTypography.display(color: colors.accent, fontSize: 22),
-          ),
-          const SizedBox(width: 8),
-          GestureDetector(
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const AccountsSettingsScreen()),
-            ),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
-              decoration: BoxDecoration(
-                color: colors.accent.withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(
-                  color: colors.accent.withValues(alpha: 0.35),
-                  width: 0.5,
-                ),
-              ),
-              child: Text(
-                activeProvider.displayName.toUpperCase(),
-                style: AppTypography.display(
-                  color: colors.accent,
-                  fontSize: 10,
-                ),
-              ),
-            ),
-          ),
-        ],
+  Widget _buildAppBar(ThadamColors colors) => HomeAppBar(
+    actions: [
+      _homeTypeIcon(colors, LucideIcons.tv, _HomeMediaType.anime, 'Anime'),
+      _homeTypeIcon(
+        colors,
+        LucideIcons.book_open,
+        _HomeMediaType.manga,
+        'Manga',
       ),
-      actions: [
-        Container(
-          height: 38,
-          margin: const EdgeInsets.only(right: 12),
-          padding: const EdgeInsets.all(2),
-          decoration: BoxDecoration(
-            color: colors.surfaceRaised,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: colors.border.withValues(alpha: 0.6)),
-          ),
-          child: Row(
-            children: [
-              _homeTypeIcon(
-                colors,
-                LucideIcons.tv,
-                _HomeMediaType.anime,
-                'Anime',
-              ),
-              _homeTypeIcon(
-                colors,
-                LucideIcons.book_open,
-                _HomeMediaType.manga,
-                'Manga',
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
+    ],
+  );
+
+  void _openMedia(MediaItem item) => Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (_) => MediaDetailScreen(mediaId: item.id, initialItem: item),
+    ),
+  );
 
   Widget _homeTypeIcon(
     ThadamColors colors,
@@ -476,252 +425,6 @@ class _SeasonCard extends StatelessWidget {
   }
 }
 
-class _SpotlightHero extends StatelessWidget {
-  final MediaItem item;
-  const _SpotlightHero({required this.item});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.thadamColors;
-
-    return ThadamTappable(
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) =>
-                MediaDetailScreen(mediaId: item.id, initialItem: item),
-          ),
-        );
-      },
-      child: Container(
-        margin: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-        height: 190,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(AppConstants.cardRadius),
-          color: colors.surfaceRaised,
-          boxShadow: [
-            BoxShadow(
-              color: colors.shadow,
-              blurRadius: 16,
-              offset: const Offset(0, 6),
-            ),
-          ],
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            ThadamMediaImage(
-              isAdult: item.isAdult,
-              imageUrl: item.bannerImage ?? item.coverImage,
-              fit: BoxFit.cover,
-            ),
-            // Gradient scrim
-            Container(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    Colors.transparent,
-                    Colors.black.withValues(alpha: 0.85),
-                  ],
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                ),
-              ),
-            ),
-            if (item.streamingServices.isNotEmpty)
-              Positioned(
-                top: 12,
-                right: 12,
-                child: StreamingServiceBadges(services: item.streamingServices),
-              ),
-            Positioned(
-              bottom: 16,
-              left: 16,
-              right: 16,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(10),
-                    child: ThadamMediaImage(
-                      isAdult: item.isAdult,
-                      imageUrl: item.coverImage,
-                      width: 55,
-                      height: 78,
-                      fit: BoxFit.cover,
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: colors.accent,
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                          child: Text(
-                            'FEATURED',
-                            style: AppTypography.monoLabel(
-                              color: colors.onAccent,
-                              fontSize: 9,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          item.title,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTypography.sans(
-                            color: Colors.white,
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _SectionHeader extends StatelessWidget {
-  final String title;
-  const _SectionHeader(this.title);
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.thadamColors;
-    return SliverToBoxAdapter(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 20, 16, 10),
-        child: Text(
-          title,
-          style: AppTypography.monoLabel(color: colors.textMuted, fontSize: 11),
-        ),
-      ),
-    );
-  }
-}
-
-class _HorizontalMediaRail extends StatelessWidget {
-  const _HorizontalMediaRail({required this.items});
-
-  final List<MediaItem> items;
-
-  @override
-  Widget build(BuildContext context) {
-    const width = 116.0;
-    final height =
-        width / BrowseMediaCard.posterRatio +
-        BrowseMediaCard.titleGap +
-        BrowseMediaCard.titleHeight(context);
-
-    return SliverToBoxAdapter(
-      child: SizedBox(
-        height: height,
-        child: ListView.separated(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          scrollDirection: Axis.horizontal,
-          itemCount: items.length,
-          separatorBuilder: (_, _) => const SizedBox(width: 10),
-          itemBuilder: (context, index) {
-            final item = items[index];
-            return SizedBox(
-              width: width,
-              child: ThadamEntrance(
-                index: index,
-                child: BrowseMediaCard(
-                  item: item,
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => MediaDetailScreen(
-                        mediaId: item.id,
-                        initialItem: item,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            );
-          },
-        ),
-      ),
-    );
-  }
-}
-
-class _ShimmerHome extends StatelessWidget {
-  final ThadamColors colors;
-  const _ShimmerHome({required this.colors});
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(16),
-      child: Shimmer.fromColors(
-        baseColor: colors.surfaceRaised,
-        highlightColor: colors.surface,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              height: 180,
-              decoration: BoxDecoration(
-                color: colors.surfaceRaised,
-                borderRadius: BorderRadius.circular(16),
-              ),
-            ),
-            const SizedBox(height: 20),
-            Container(
-              height: 14,
-              width: 120,
-              decoration: BoxDecoration(
-                color: colors.surfaceRaised,
-                borderRadius: BorderRadius.circular(4),
-              ),
-            ),
-            const SizedBox(height: 12),
-            SizedBox(
-              height: 180,
-              child: ListView.builder(
-                scrollDirection: Axis.horizontal,
-                itemCount: 5,
-                itemBuilder: (_, __) => Container(
-                  width: 110,
-                  margin: const EdgeInsets.only(right: 8),
-                  decoration: BoxDecoration(
-                    color: colors.surfaceRaised,
-                    borderRadius: BorderRadius.circular(
-                      AppConstants.cardRadius,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 class _ErrorState extends StatelessWidget {
   final String error;
   final VoidCallback onRetry;
@@ -757,91 +460,4 @@ class _ErrorState extends StatelessWidget {
       ),
     );
   }
-}
-
-class _FeaturedCarousel extends StatefulWidget {
-  final List<MediaItem> items;
-  const _FeaturedCarousel({super.key, required this.items});
-  @override
-  State<_FeaturedCarousel> createState() => _FeaturedCarouselState();
-}
-
-class _FeaturedCarouselState extends State<_FeaturedCarousel>
-    with WidgetsBindingObserver {
-  final _controller = PageController();
-  Timer? _timer;
-  int _index = 0;
-  bool _resumed = true;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-    _timer = Timer.periodic(const Duration(seconds: 5), (_) {
-      if (!mounted ||
-          !_resumed ||
-          widget.items.length < 2 ||
-          !_controller.hasClients ||
-          !TickerMode.of(context) ||
-          ModalRoute.of(context)?.isCurrent == false ||
-          _controller.position.isScrollingNotifier.value) {
-        return;
-      }
-      _controller.animateToPage(
-        (_index + 1) % widget.items.length,
-        duration: const Duration(milliseconds: 550),
-        curve: Curves.easeInOutCubic,
-      );
-    });
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    _resumed = state == AppLifecycleState.resumed;
-  }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    WidgetsBinding.instance.removeObserver(this);
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      SizedBox(
-        height: 220,
-        child: PageView.builder(
-          controller: _controller,
-          itemCount: widget.items.length,
-          onPageChanged: (index) => setState(() => _index = index),
-          itemBuilder: (_, index) => _SpotlightHero(item: widget.items[index]),
-        ),
-      ),
-      if (widget.items.length > 1)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              for (var i = 0; i < widget.items.length; i++)
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  margin: const EdgeInsets.symmetric(horizontal: 3),
-                  width: i == _index ? 16 : 5,
-                  height: 5,
-                  decoration: BoxDecoration(
-                    color: i == _index
-                        ? context.thadamColors.accent
-                        : context.thadamColors.border,
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                ),
-            ],
-          ),
-        ),
-    ],
-  );
 }

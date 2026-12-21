@@ -9,8 +9,21 @@ enum EditorialFeed {
 }
 
 class EditorialEntry {
+  const EditorialEntry({
+    required this.id,
+    required this.title,
+    this.author,
+    this.publishedAt,
+    this.excerpt,
+    this.image,
+    this.source,
+    this.isAdult = false,
+  });
+
+  final bool isAdult;
   EditorialEntry.fromJson(Map<String, dynamic> json)
-    : id = json['mal_id'] as int,
+    : isAdult = false,
+      id = json['mal_id'] as int,
       title = (json['title'] as String).trim(),
       author = _text(json['author_username']),
       publishedAt = DateTime.tryParse(
@@ -30,6 +43,8 @@ class EditorialEntry {
 }
 
 class EditorialPage {
+  const EditorialPage({required this.entries, required this.hasNextPage});
+
   EditorialPage.fromJson(Map<String, dynamic> json)
     : entries = (json['data'] as List)
           .cast<Map<String, dynamic>>()

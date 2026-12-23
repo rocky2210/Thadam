@@ -5,7 +5,6 @@ import 'package:thadam/core/settings/settings_enums.dart';
 import 'package:thadam/core/settings/settings_manager.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:thadam/core/theme/thadam_colors.dart';
-import 'package:thadam/core/theme/app_typography.dart';
 import 'package:thadam/features/settings/widgets/settings_tile.dart';
 import 'package:thadam/features/settings/screens/general_settings_screen.dart';
 import 'package:thadam/features/settings/screens/navigation_settings_screen.dart';
@@ -27,10 +26,7 @@ class SettingsHubScreen extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: colors.background,
         elevation: 0,
-        title: Text(
-          'Settings',
-          style: AppTypography.display(color: colors.text, fontSize: 20),
-        ),
+        title: const Text('Settings'),
       ),
       body: ListView(
         padding: const EdgeInsets.only(top: 8, bottom: 24),
@@ -56,6 +52,9 @@ class SettingsHubScreen extends StatelessWidget {
                     SettingsManager().activeProvider ==
                         AppServiceProvider.mangabaka
                     ? 'Title language and tooltips'
+                    : SettingsManager().activeProvider ==
+                          AppServiceProvider.simkl
+                    ? 'Start view, title language and tooltips'
                     : 'Default language, tooltips, search behavior',
                 onTap: () => Navigator.push(
                   context,
@@ -82,6 +81,9 @@ class SettingsHubScreen extends StatelessWidget {
                     SettingsManager().activeProvider ==
                         AppServiceProvider.mangabaka
                     ? 'Grid styles, reading progress and scoring'
+                    : SettingsManager().activeProvider ==
+                          AppServiceProvider.simkl
+                    ? 'Start view, status tabs, grid and list styles'
                     : 'Grid styles, progress bars, scoring, airing tags',
                 onTap: () => Navigator.push(
                   context,
@@ -109,7 +111,7 @@ class SettingsHubScreen extends StatelessWidget {
               SettingsTile(
                 icon: LucideIcons.user,
                 title: 'Accounts',
-                subtitle: 'AniList, MyAnimeList and MangaBaka',
+                subtitle: 'AniList, MyAnimeList, MangaBaka and Simkl',
                 onTap: () => Navigator.push(
                   context,
                   MaterialPageRoute(

@@ -80,18 +80,21 @@ enum NavBarStyle { fixed, floating }
 enum AppServiceProvider {
   anilist,
   mangabaka,
-  myanimelist;
+  myanimelist,
+  simkl;
 
   String get displayName => switch (this) {
     AppServiceProvider.anilist => 'AniList',
     AppServiceProvider.mangabaka => 'MangaBaka',
     AppServiceProvider.myanimelist => 'MyAnimeList',
+    AppServiceProvider.simkl => 'Simkl',
   };
 
   IconData get icon => switch (this) {
     AppServiceProvider.anilist => LucideIcons.tv,
     AppServiceProvider.mangabaka => LucideIcons.book_open,
     AppServiceProvider.myanimelist => LucideIcons.film,
+    AppServiceProvider.simkl => LucideIcons.tv,
   };
 }
 

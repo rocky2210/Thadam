@@ -306,7 +306,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                     'Calendar',
                     style: AppTypography.sans(
                       color: colors.text,
-                      fontSize: colors.minimal ? 21 : 26,
+                      fontSize: AppTypography.pageTitleSize(colors.minimal),
                     ),
                   ),
                   const SizedBox(height: 3),

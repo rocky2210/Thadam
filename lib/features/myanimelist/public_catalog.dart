@@ -49,17 +49,28 @@ class PublicCatalog {
               if (query[key] != null) key: query[key]!,
           })
         : Uri.https('api.jikan.moe', '/v4/$path', fallback);
+    // Jikan provides title activity. Only Tenrai supports the ids/service
+    // filters, so a generic fallback would incorrectly badge unrelated titles.
+    final activity = path.endsWith('/userupdates');
+    final primary = activity ? backup : uri;
+    final secondary =
+        activity ||
+            query.containsKey('ids') ||
+            query.containsKey('streaming_service')
+        ? null
+        : backup;
     return _pending.putIfAbsent(
       uri,
-      () => _read(uri, backup).whenComplete(() {
+      () => _read(primary, secondary, uri).whenComplete(() {
         _pending.remove(uri);
       }),
     );
   }
 
-  Future<Json> _read(Uri primary, Uri fallback) async {
-    for (final url in [primary, fallback]) {
-      if (url == primary && (_retryPrimary?.isAfter(DateTime.now()) ?? false)) {
+  Future<Json> _read(Uri primary, Uri? fallback, Uri cacheKey) async {
+    for (final url in [primary, ?fallback]) {
+      if (url.host == 'api.tenrai.org' &&
+          (_retryPrimary?.isAfter(DateTime.now()) ?? false)) {
         continue;
       }
       final now = DateTime.now();
@@ -68,7 +79,7 @@ class PublicCatalog {
       await Future<void>.delayed(start.difference(now));
       try {
         final res = await _http.get(url).timeout(const Duration(seconds: 10));
-        if (res.statusCode == 429 && url == primary) {
+        if (res.statusCode == 429 && url.host == 'api.tenrai.org') {
           _retryPrimary = DateTime.now().add(const Duration(minutes: 1));
         }
         if (res.statusCode != 200) continue;
@@ -85,7 +96,7 @@ class PublicCatalog {
         }
 
         if (_cache.length >= 64) _cache.remove(_cache.keys.first);
-        _cache[primary] = (
+        _cache[cacheKey] = (
           until: DateTime.now().add(const Duration(minutes: 5)),
           data: data,
         );
@@ -93,6 +104,9 @@ class PublicCatalog {
       } on Exception {
         continue;
       }
+    }
+    if (primary.path.endsWith('/userupdates')) {
+      throw const MyAnimeListError('Public activity is unavailable. Retry');
     }
     throw const MyAnimeListError('Could not load the catalog. Try again.');
   }

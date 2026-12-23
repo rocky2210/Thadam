@@ -1,3 +1,6 @@
+import 'package:thadam/features/detail/widgets/detail_content.dart';
+import 'package:thadam/features/detail/models/anime_episode.dart';
+import 'services.dart';
 import 'package:thadam/features/detail/widgets/statistics_panels.dart';
 import 'package:thadam/core/theme/season_palette.dart';
 import 'package:thadam/core/widgets/design/thadam_confetti.dart';
@@ -53,6 +56,8 @@ part 'calendar.dart';
 part 'filters.dart';
 part 'library.dart';
 part 'details.dart';
+part 'detail_tabs.dart';
+part 'streaming.dart';
 part 'profile.dart';
 part 'social.dart';
 
@@ -145,7 +150,10 @@ AppBar _bar(
     actionsIconTheme: IconThemeData(color: colors.textMuted, size: 21),
     title: Text(
       title,
-      style: AppTypography.display(color: colors.text, fontSize: 20),
+      style: AppTypography.display(
+        color: colors.text,
+        fontSize: AppTypography.pageTitleSize(colors.minimal),
+      ),
     ),
     actions: actions,
   );

@@ -22,7 +22,15 @@ class SettingsManager extends ChangeNotifier {
     AppServiceProvider.values,
   );
 
-  final _streamingServices = StringListSetting(
+  final _malStreaming = StringListSetting(
+    'myanimelist.streamingServices',
+    const [],
+  );
+  StringListSetting get _streamingServices =>
+      activeProvider == AppServiceProvider.myanimelist
+      ? _malStreaming
+      : _aniStreaming;
+  final _aniStreaming = StringListSetting(
     SettingsKeys.streamingServices,
     const [],
   );
@@ -56,24 +64,42 @@ class SettingsManager extends ChangeNotifier {
 
   final _aniListLayout = _ProviderLayout('');
   final _mangaBakaLayout = _ProviderLayout('mangabaka.');
+  static const simklViews = {
+    'movies': 'Movies',
+    'tv': 'TV series',
+    'anime': 'Anime',
+  };
+  final _simklStart = StringSetting('simkl.startView', 'movies');
+  final _simklListStart = StringSetting('simkl.listStartView', 'default');
+  final _simklTabs = {
+    for (final key in simklViews.keys)
+      key: StringSetting('simkl.$key.defaultTab', 'ALL'),
+  };
+  String get simklStart => _simklStart.value;
+  String get simklListStart => _simklListStart.value;
+  String simklTab(String kind) => _simklTabs[kind]!.value;
+  Future<void> setSimklStart(String value) => _apply(_simklStart, value);
+  Future<void> setSimklListStart(String value) =>
+      _apply(_simklListStart, value);
+  Future<void> setSimklTab(String kind, String value) =>
+      _apply(_simklTabs[kind]!, value);
+
+  final _simklLayout = _ProviderLayout('simkl.');
   final _malLayout = _ProviderLayout('myanimelist.');
   _ProviderLayout get _layout => switch (activeProvider) {
     AppServiceProvider.anilist => _aniListLayout,
     AppServiceProvider.mangabaka => _mangaBakaLayout,
+    AppServiceProvider.simkl => _simklLayout,
     AppServiceProvider.myanimelist => _malLayout,
   };
 
-  // AniList-specific layout
-  EnumSetting<AppListStyle> get _animeListStyle =>
-      activeProvider == AppServiceProvider.myanimelist
-      ? _malLayout.animeListStyle
-      : _aniListLayout.animeListStyle;
+  _ProviderLayout get _titleLayout =>
+      activeProvider == AppServiceProvider.mangabaka ? _aniListLayout : _layout;
+
+  EnumSetting<AppListStyle> get _animeListStyle => _titleLayout.animeListStyle;
 
   // Grid columns
-  IntSetting get _animeGridColumnCount =>
-      activeProvider == AppServiceProvider.myanimelist
-      ? _malLayout.animeGridColumnCount
-      : _aniListLayout.animeGridColumnCount;
+  IntSetting get _animeGridColumnCount => _titleLayout.animeGridColumnCount;
 
   // General
   final _defaultTitleLanguage = EnumSetting(
@@ -96,15 +122,9 @@ class SettingsManager extends ChangeNotifier {
   );
   final _showAiringInList = BoolSetting(SettingsKeys.showAiringInList, true);
 
-  StringSetting get _animeDefaultTab =>
-      activeProvider == AppServiceProvider.myanimelist
-      ? _malLayout.animeDefaultTab
-      : _aniListLayout.animeDefaultTab;
+  StringSetting get _animeDefaultTab => _titleLayout.animeDefaultTab;
   final _mangaBakaDefaultTab = StringSetting('mangabaka.defaultTab', 'ALL');
-  StringSetting get _mangaDefaultTab =>
-      activeProvider == AppServiceProvider.myanimelist
-      ? _malLayout.mangaDefaultTab
-      : _aniListLayout.mangaDefaultTab;
+  StringSetting get _mangaDefaultTab => _titleLayout.mangaDefaultTab;
 
   // Content
   final _showAdultContent = BoolSetting(SettingsKeys.showAdultContent, true);
@@ -114,8 +134,13 @@ class SettingsManager extends ChangeNotifier {
     _activeProvider,
     ..._aniListLayout.values,
     ..._mangaBakaLayout.values,
+    _simklStart,
+    _simklListStart,
+    ..._simklTabs.values,
+    ..._simklLayout.values,
     ..._malLayout.values,
-    _streamingServices,
+    _aniStreaming,
+    _malStreaming,
     _themeMode,
     _darkThemeId,
     _lightThemeId,

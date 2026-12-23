@@ -65,12 +65,14 @@ class ProfileMediaSummaryCard extends StatelessWidget {
     required this.count,
     required this.mean,
     required this.metrics,
+    this.scoreFallback,
   });
 
   final String title;
   final IconData icon;
   final int count;
   final double? mean;
+  final Widget? scoreFallback;
   final List<(String, String)> metrics;
 
   @override
@@ -121,39 +123,43 @@ class ProfileMediaSummaryCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Mean score',
-                    style: AppTypography.sans(
-                      fontSize: 12,
-                      color: colors.textMuted,
+            if (score == null && scoreFallback != null)
+              scoreFallback!
+            else ...[
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Mean score',
+                      style: AppTypography.sans(
+                        fontSize: 12,
+                        color: colors.textMuted,
+                      ),
                     ),
                   ),
-                ),
-                Text(
-                  score == null ? '—' : '${score.toStringAsFixed(1)} / 10',
-                  style: AppTypography.sans(
-                    fontSize: 12,
-                    color: colors.star,
-                    fontWeight: FontWeight.w600,
+                  Text(
+                    score == null ? '—' : '${score.toStringAsFixed(1)} / 10',
+                    style: AppTypography.sans(
+                      fontSize: 12,
+                      color: colors.star,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
-                ),
-              ],
-            ),
-            if (!colors.minimal) ...[
-              const SizedBox(height: 6),
-              LinearProgressIndicator(
-                value: ((score ?? 0) / 10).clamp(0.0, 1.0),
-                color: colors.star,
-                backgroundColor: colors.surfaceRaised,
-                borderRadius: BorderRadius.circular(4),
-                minHeight: 4,
-                semanticsLabel: 'Mean score',
+                ],
               ),
-              const SizedBox(height: 10),
-              Divider(height: 1, color: colors.border),
+              if (!colors.minimal) ...[
+                const SizedBox(height: 6),
+                LinearProgressIndicator(
+                  value: ((score ?? 0) / 10).clamp(0.0, 1.0),
+                  color: colors.star,
+                  backgroundColor: colors.surfaceRaised,
+                  borderRadius: BorderRadius.circular(4),
+                  minHeight: 4,
+                  semanticsLabel: 'Mean score',
+                ),
+                const SizedBox(height: 10),
+                Divider(height: 1, color: colors.border),
+              ],
             ],
             const SizedBox(height: 10),
             Row(

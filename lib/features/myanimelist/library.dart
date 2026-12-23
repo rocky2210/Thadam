@@ -131,43 +131,144 @@ class _LibraryState extends State<_Library>
 
   @override
   Widget build(BuildContext context) {
+    return ValueListenableBuilder(
+      valueListenable: malClient.changes,
+      builder: (context, _, _) => FutureBuilder<List<Json>>(
+        key: ValueKey(anime),
+        future: malClient.connected ? malClient.library(anime) : null,
+        builder: _buildLibrary,
+      ),
+    );
+  }
+
+  Widget _buildLibrary(
+    BuildContext context,
+    AsyncSnapshot<List<Json>> snapshot,
+  ) {
+    final colors = context.thadamColors;
     final settings = SettingsManager();
     final preferred = anime
         ? settings.resolvedAnimeListStyle
         : settings.resolvedMangaListStyle;
-    final useGrid = (context.thadamColors.minimal ? minimalGrid : grid) ?? preferred.isGrid;
+    final useGrid = (colors.minimal ? minimalGrid : grid) ?? preferred.isGrid;
     final style = useGrid == preferred.isGrid
         ? preferred
         : useGrid
         ? AppListStyle.compactGrid
         : AppListStyle.compact;
     final labels = {'ALL': 'All', ..._states(anime)};
+    Future<void> refresh() async {
+      final future = malClient.library(anime, refresh: true);
+      setState(() {});
+      try {
+        await future;
+      } catch (_) {
+        /* FutureBuilder displays the failure. */
+      }
+    }
+
+    final groups = {for (final k in labels.keys) k: <Json>[]};
+    final q = search.text.trim().toLowerCase();
+    if (snapshot.hasData) {
+      for (final row in _sortedLibrary(snapshot.requireData, anime, filters)) {
+        final item = _item(row['node'], anime);
+        if (!settings.allowsMedia(item.isAdult) ||
+            !item.title.toLowerCase().contains(q)) {
+          continue;
+        }
+        groups['ALL']!.add(row);
+        groups[_status(object(row['list_status']), anime)]!.add(row);
+      }
+    }
+    Widget results() {
+      if (snapshot.hasError) {
+        return _retry(snapshot.error, refresh);
+      }
+      if (!snapshot.hasData) {
+        return const Center(child: ThadamSpinner());
+      }
+      return Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(left: 16),
+            child: ThadamListTabBar(
+              controller: tabs,
+              statuses: labels.keys.toList(),
+              statusLabels: labels,
+              counts: groups.map((key, list) => MapEntry(key, list.length)),
+            ),
+          ),
+          Expanded(
+            child: TabBarView(
+              controller: tabs,
+              children: [
+                for (final group in groups.entries)
+                  _LibraryTab(
+                    key: PageStorageKey((anime, group.key)),
+                    rows: group.value,
+                    anime: anime,
+                    style: style,
+                    refresh: refresh,
+                    edit: (item) => change(item),
+                    increment: (item) => change(item, quick: true),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      );
+    }
+
     return Scaffold(
       backgroundColor: context.thadamColors.background,
-      appBar: _bar(context, 'My List', [
-        if (malClient.connected)
-          _filterButton(context, filters, () async {
-            final type = anime;
-            final result = await _filters(
-              context,
-              type,
-              filters,
-              library: true,
-            );
-            if (mounted && result != null) {
-              setState(() => _filtersByType[type] = result);
-            }
-          }),
-        if (malClient.connected)
-          IconButton(
-            tooltip: 'Search library',
-            icon: Icon(searching ? LucideIcons.x : LucideIcons.search),
-            onPressed: () => setState(() {
-              searching = !searching;
-              search.clear();
+      appBar: AppBar(
+        backgroundColor: colors.background,
+        surfaceTintColor: Colors.transparent,
+        toolbarHeight: colors.minimal ? 64 : 76,
+        titleSpacing: 16,
+        actionsIconTheme: IconThemeData(color: colors.textMuted, size: 19),
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const AccountPageTitle('My List'),
+            const SizedBox(height: 3),
+            Text(
+              snapshot.hasData && malClient.connected
+                  ? "${groups['ALL']!.length} titles"
+                  : malClient.connected
+                  ? 'Loading…'
+                  : 'Not connected',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTypography.sans(color: colors.textMuted, fontSize: 12),
+            ),
+          ],
+        ),
+        actions: [
+          if (malClient.connected)
+            _filterButton(context, filters, () async {
+              final type = anime;
+              final result = await _filters(
+                context,
+                type,
+                filters,
+                library: true,
+              );
+              if (mounted && result != null) {
+                setState(() => _filtersByType[type] = result);
+              }
             }),
-          ),
-      ]),
+          if (malClient.connected)
+            IconButton(
+              tooltip: 'Search library',
+              icon: Icon(searching ? LucideIcons.x : LucideIcons.search),
+              onPressed: () => setState(() {
+                searching = !searching;
+                search.clear();
+              }),
+            ),
+        ],
+      ),
       body: !malClient.connected
           ? _connect(context)
           : Column(
@@ -180,7 +281,7 @@ class _LibraryState extends State<_Library>
                       _styleToggle(
                         useGrid,
                         (v) => setState(() {
-                          if (context.thadamColors.minimal) {
+                          if (colors.minimal) {
                             minimalGrid = v;
                           } else {
                             grid = v;
@@ -191,7 +292,7 @@ class _LibraryState extends State<_Library>
                         anime,
                         (v) => setState(() {
                           anime = v;
-                          if (context.thadamColors.minimal) {
+                          if (colors.minimal) {
                             minimalGrid = null;
                           } else {
                             grid = null;
@@ -213,87 +314,7 @@ class _LibraryState extends State<_Library>
                       onClear: () => setState(search.clear),
                     ),
                   ),
-                Expanded(
-                  child: ValueListenableBuilder(
-                    valueListenable: malClient.changes,
-                    builder: (context, _, _) => FutureBuilder<List<Json>>(
-                      key: ValueKey(anime),
-                      future: malClient.library(anime),
-                      builder: (context, snapshot) {
-                        Future<void> refresh() async {
-                          final future = malClient.library(
-                            anime,
-                            refresh: true,
-                          );
-                          setState(() {});
-                          try {
-                            await future;
-                          } catch (_) {
-                            /* FutureBuilder displays the failure. */
-                          }
-                        }
-
-                        if (snapshot.hasError) {
-                          return _retry(snapshot.error, refresh);
-                        }
-                        if (!snapshot.hasData) {
-                          return const Center(child: ThadamSpinner());
-                        }
-                        final groups = {
-                          for (final k in labels.keys) k: <Json>[],
-                        };
-                        final q = search.text.trim().toLowerCase();
-                        for (final row in _sortedLibrary(
-                          snapshot.requireData,
-                          anime,
-                          filters,
-                        )) {
-                          final item = _item(row['node'], anime);
-                          if (!settings.allowsMedia(item.isAdult) ||
-                              !item.title.toLowerCase().contains(q)) {
-                            continue;
-                          }
-                          groups['ALL']!.add(row);
-                          groups[_status(object(row['list_status']), anime)]!
-                              .add(row);
-                        }
-                        return Column(
-                          children: [
-                            Padding(
-                              padding: const EdgeInsets.only(left: 16),
-                              child: ThadamListTabBar(
-                                controller: tabs,
-                                statuses: labels.keys.toList(),
-                                statusLabels: labels,
-                                counts: groups.map(
-                                  (key, list) => MapEntry(key, list.length),
-                                ),
-                              ),
-                            ),
-                            Expanded(
-                              child: TabBarView(
-                                controller: tabs,
-                                children: [
-                                  for (final group in groups.entries)
-                                    _LibraryTab(
-                                      key: PageStorageKey((anime, group.key)),
-                                      rows: group.value,
-                                      anime: anime,
-                                      style: style,
-                                      refresh: refresh,
-                                      edit: (item) => change(item),
-                                      increment: (item) =>
-                                          change(item, quick: true),
-                                    ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        );
-                      },
-                    ),
-                  ),
-                ),
+                Expanded(child: results()),
               ],
             ),
     );

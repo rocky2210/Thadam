@@ -21,11 +21,27 @@ class StreamingServiceIcon extends StatelessWidget {
     final background = rgb == null
         ? context.thadamColors.surfaceRaised
         : Color(0xFF000000 | rgb);
-    final fallback = Icon(
-      LucideIcons.play,
-      size: size * .58,
-      color: background.computeLuminance() > .4 ? Colors.black : Colors.white,
-    );
+    final fallback = service.initials == null
+        ? Icon(
+            LucideIcons.play,
+            size: size * .58,
+            color: background.computeLuminance() > .4
+                ? Colors.black
+                : Colors.white,
+          )
+        : FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              service.initials!,
+              style: TextStyle(
+                color: background.computeLuminance() > .4
+                    ? Colors.black
+                    : Colors.white,
+                fontWeight: FontWeight.w800,
+                fontSize: size * .61,
+              ),
+            ),
+          );
     final url = Uri.tryParse(service.iconUrl ?? '');
     return Container(
       width: size,

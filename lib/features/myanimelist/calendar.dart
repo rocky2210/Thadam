@@ -6,7 +6,7 @@ class _Calendar extends StatefulWidget {
   State<_Calendar> createState() => _CalendarState();
 }
 
-class _CalendarState extends State<_Calendar> {
+class _CalendarState extends State<_Calendar> with _StreamingCards<_Calendar> {
   static const days = [
     'monday',
     'tuesday',
@@ -95,6 +95,14 @@ class _CalendarState extends State<_Calendar> {
         break;
       }
     }
+    if (mounted) {
+      trackCards(
+        all.values
+            .map((r) => _item(r, true))
+            .where((item) => SettingsManager().allowsMedia(item.isAdult)),
+        reset: true,
+      );
+    }
     return all.values.toList();
   }
 
@@ -115,7 +123,7 @@ class _CalendarState extends State<_Calendar> {
     unknown.clear();
     final out = <AiringScheduleItem>[];
     for (final row in data) {
-      final media = _item(row, true);
+      final media = withServices(_item(row, true));
       if (!SettingsManager().allowsMedia(media.isAdult)) continue;
       final broadcast = object(row['broadcast']);
       final day = days.indexWhere(
@@ -234,7 +242,9 @@ class _CalendarState extends State<_Calendar> {
                           'Calendar',
                           style: AppTypography.sans(
                             color: colors.text,
-                            fontSize: colors.minimal ? 21 : 26,
+                            fontSize: AppTypography.pageTitleSize(
+                              colors.minimal,
+                            ),
                           ),
                         ),
                         const SizedBox(height: 3),

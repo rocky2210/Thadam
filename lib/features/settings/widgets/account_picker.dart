@@ -1,3 +1,4 @@
+import 'package:thadam/features/simkl/client.dart' show simkl;
 import 'package:thadam/features/myanimelist/client.dart' show malClient;
 import 'package:flutter/material.dart';
 import 'package:thadam/core/theme/thadam_colors.dart';
@@ -33,7 +34,9 @@ Future<void> _select(
       }
     }
     if (!navigator.mounted) return;
-    final connected = provider == AppServiceProvider.myanimelist
+    final connected = provider == AppServiceProvider.simkl
+        ? simkl.connected
+        : provider == AppServiceProvider.myanimelist
         ? malClient.connected
         : provider == AppServiceProvider.mangabaka
         ? mangaBaka.connected
@@ -130,8 +133,9 @@ class ProviderSelector extends StatelessWidget {
           allAccounts: false,
           onSelected: (selection) {
             if (selection.provider == SettingsManager().activeProvider) {
-              final connected =
-                  selection.provider == AppServiceProvider.myanimelist
+              final connected = selection.provider == AppServiceProvider.simkl
+                  ? simkl.connected
+                  : selection.provider == AppServiceProvider.myanimelist
                   ? malClient.connected
                   : selection.provider == AppServiceProvider.mangabaka
                   ? mangaBaka.connected
@@ -159,7 +163,13 @@ class _AccountChoices extends StatelessWidget {
     const mal = AppServiceProvider.myanimelist;
     const mb = AppServiceProvider.mangabaka;
     return ListenableBuilder(
-      listenable: Listenable.merge([auth, settings, mangaBaka, malClient]),
+      listenable: Listenable.merge([
+        auth,
+        settings,
+        mangaBaka,
+        malClient,
+        simkl,
+      ]),
       builder: (context, _) {
         final active = settings.activeProvider;
         final current = auth.currentAccountFor(ani.name);
@@ -179,6 +189,17 @@ class _AccountChoices extends StatelessWidget {
                 onTap: () =>
                     onSelected((provider: ani, aniListId: account?.id)),
               ),
+            _AccountTile(
+              provider: AppServiceProvider.simkl,
+              active: active == AppServiceProvider.simkl,
+              connected: simkl.connected,
+              name: simkl.name,
+              avatar: simkl.avatar,
+              onTap: () => onSelected((
+                provider: AppServiceProvider.simkl,
+                aniListId: null,
+              )),
+            ),
             _MalChoice(
               key: ValueKey(('mal', malClient.generation)),
               active: active == mal,

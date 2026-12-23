@@ -10,13 +10,15 @@ class _Home extends StatefulWidget {
   State<_Home> createState() => _HomeState();
 }
 
-class _HomeState extends State<_Home> {
+class _HomeState extends State<_Home> with _StreamingCards<_Home> {
   bool anime = true;
+  int request = 0;
   late Future<List<List<MediaItem>>> future = load();
-  Future<List<List<MediaItem>>> load() {
+  Future<List<List<MediaItem>>> load() async {
+    final version = ++request;
     final isAnime = anime;
     final kind = _kind(isAnime);
-    return Future.wait([
+    final groups = await Future.wait([
       for (final filter in [
         isAnime ? 'airing' : 'publishing',
         'bypopularity',
@@ -35,6 +37,10 @@ class _HomeState extends State<_Home> {
             .then((r) => _items(r, isAnime))
             .catchError((_) => <MediaItem>[]),
     ]);
+    if (mounted && version == request) {
+      trackCards(groups.expand((g) => g), reset: true);
+    }
+    return groups;
   }
 
   Future<void> refresh() async {
@@ -90,13 +96,15 @@ class _HomeState extends State<_Home> {
           key: ValueKey(anime),
           future: future,
           builder: (context, snapshot) {
-            final groups = snapshot.data;
+            final groups = snapshot.data
+                ?.map((g) => g.map(withServices).toList())
+                .toList();
             final featured = groups?.where((g) => g.isNotEmpty).firstOrNull;
             return CustomScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
               slivers: [
                 HomeAppBar(
-                  actions: context.thadamColors.minimal
+                  actions: colors.minimal
                       ? [
                           Padding(
                             padding: const EdgeInsets.only(right: 12),
@@ -180,10 +188,12 @@ class _Catalog extends StatefulWidget {
     this.initialAnime = true,
     this.initialSeason,
     this.initialYear,
+    this.initialGenre,
   });
   final bool initialAnime;
   final String? initialSeason;
   final int? initialYear;
+  final Json? initialGenre;
   @override
   State<_Catalog> createState() => _CatalogState();
 }
@@ -208,6 +218,8 @@ class _CatalogState extends State<_Catalog> {
   final resultCount = ValueNotifier<int?>(null);
   String query = '';
   late _Choices filters = {
+    if (widget.initialGenre case final Json genre)
+      "genre:${genre['mal_id']}": genre['name'],
     if (widget.initialSeason != null) 'season': widget.initialSeason!,
     if (widget.initialYear != null) 'year': '${widget.initialYear}',
   };
@@ -260,7 +272,7 @@ class _CatalogState extends State<_Catalog> {
                   'Browse',
                   style: AppTypography.sans(
                     color: colors.text,
-                    fontSize: colors.minimal ? 21 : 26,
+                    fontSize: AppTypography.pageTitleSize(colors.minimal),
                   ),
                 ),
                 const SizedBox(height: 3),
@@ -307,21 +319,26 @@ class _CatalogState extends State<_Catalog> {
 
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: ThadamSearchField(
-                    controller: search,
-                    hint: anime ? 'Search anime' : 'Search manga',
-                    onChanged: (v) {
-                      debounce?.cancel();
-                      debounce = Timer(
-                        const Duration(milliseconds: 450),
-                        () => setState(() => query = v.trim()),
-                      );
-                    },
-                    onClear: () {
-                      debounce?.cancel();
-                      search.clear();
-                      setState(() => query = '');
-                    },
+                  child: ValueListenableBuilder<TextEditingValue>(
+                    valueListenable: search,
+                    builder: (context, value, _) => ThadamSearchField(
+                      controller: search,
+                      hint: anime ? 'Search anime' : 'Search manga',
+                      onChanged: (v) {
+                        debounce?.cancel();
+                        debounce = Timer(
+                          const Duration(milliseconds: 450),
+                          () => setState(() => query = v.trim()),
+                        );
+                      },
+                      onClear: value.text.isEmpty
+                          ? null
+                          : () {
+                              debounce?.cancel();
+                              search.clear();
+                              setState(() => query = '');
+                            },
+                    ),
                   ),
                 ),
                 if (filters.keys.any((k) => k != 'sort'))
@@ -439,7 +456,7 @@ class _Results extends StatefulWidget {
   State<_Results> createState() => _ResultsState();
 }
 
-class _ResultsState extends State<_Results> {
+class _ResultsState extends State<_Results> with _StreamingCards<_Results> {
   final items = <int, MediaItem>{};
   bool busy = false, more = true;
   int page = 1;
@@ -505,6 +522,7 @@ class _ResultsState extends State<_Results> {
         if (!SettingsManager().allowsMedia(item.isAdult)) continue;
         items[item.id] = item;
       }
+      trackCards(items.values, reset: reset);
       more =
           response['pagination']?['has_next_page'] == true &&
           (!widget.top100 || items.length < 100);
@@ -556,7 +574,7 @@ class _ResultsState extends State<_Results> {
     final columns = SettingsManager().resolvedBrowseGridColumnCount;
     final count = columns > 0 ? columns : (width / 115).round().clamp(2, 7);
     Widget card(BuildContext context, int index) {
-      final item = data[index];
+      final item = withServices(data[index]);
       void open() => _details(context, item);
       return widget.grid
           ? BrowseMediaCard(
@@ -573,7 +591,7 @@ class _ResultsState extends State<_Results> {
             );
     }
 
-    return ThadamRefreshIndicator(
+    final results = ThadamRefreshIndicator(
       onRefresh: () => load(reset: true),
       child: CustomScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -624,5 +642,6 @@ class _ResultsState extends State<_Results> {
         ],
       ),
     );
+    return NestedBrowseResults(child: results);
   }
 }

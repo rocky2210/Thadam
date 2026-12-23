@@ -1,5 +1,7 @@
 import 'package:thadam/core/widgets/design/thadam_search_field.dart';
 import 'package:thadam/core/di/service_locator.dart';
+import 'package:thadam/core/settings/settings_enums.dart';
+import 'package:thadam/features/myanimelist/services.dart';
 import 'package:thadam/core/network/anilist_client.dart';
 import 'package:thadam/core/settings/settings_manager.dart';
 import 'package:thadam/core/theme/thadam_colors.dart';
@@ -22,6 +24,9 @@ class _MyServicesScreenState extends State<MyServicesScreen> {
   String _search = '';
 
   Future<List<StreamingService>> _loadServices() async {
+    if (_settings.activeProvider == AppServiceProvider.myanimelist) {
+      return malServices;
+    }
     final data = await getIt<AnilistClient>().query(r'''
       query StreamingServices {
         ExternalLinkSourceCollection(type: STREAMING, mediaType: ANIME) {
@@ -68,6 +73,11 @@ class _MyServicesScreenState extends State<MyServicesScreen> {
                           const Text(
                             'Choose the streaming services you use. Matches appear on anime cards in Home and Browse.',
                           ),
+                          if (_settings.activeProvider ==
+                              AppServiceProvider.myanimelist)
+                            const Text(
+                              'Matches also appear in Calendar. Availability may vary by region.',
+                            ),
                           const SizedBox(height: 10),
                           Text(
                             '${selected.length} selected',

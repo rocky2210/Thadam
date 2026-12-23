@@ -63,10 +63,7 @@ class AppearanceSettingsScreen extends StatelessWidget {
           appBar: AppBar(
             backgroundColor: colors.background,
             surfaceTintColor: Colors.transparent,
-            title: Text(
-              'Appearance',
-              style: AppTypography.display(color: colors.text, fontSize: 18),
-            ),
+            title: const Text('Appearance'),
           ),
           body: ListView(
             padding: EdgeInsets.only(

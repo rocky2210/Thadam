@@ -21,6 +21,8 @@ class MediaListCard extends StatelessWidget {
   final AppListStyle style;
   final EdgeInsetsGeometry? padding;
   final bool showAiredProgress;
+  final bool movie;
+  final String? progressLabel;
   final Object? coverHeroTag;
   final Listenable? airingClock;
 
@@ -35,6 +37,8 @@ class MediaListCard extends StatelessWidget {
     this.style = AppListStyle.compactGrid,
     this.padding,
     this.showAiredProgress = false,
+    this.movie = false,
+    this.progressLabel,
     this.coverHeroTag,
     this.airingClock,
   });
@@ -140,7 +144,11 @@ class MediaListCard extends StatelessWidget {
 
     final isAnime = entry.type == 'ANIME';
     final total = isAnime ? entry.episodes : _chapters;
-    final prefix = isAnime ? 'Ep. ' : 'Ch. ';
+    final prefix = movie
+        ? ''
+        : isAnime
+        ? 'Ep. '
+        : 'Ch. ';
     final progress = _progress;
     final airing = entry.nextAiringEpisode;
     final remaining = (total != null && total > progress)
@@ -246,7 +254,8 @@ class MediaListCard extends StatelessWidget {
                 ],
               ),
               child: Text(
-                '$prefix$progress${total != null && total > 0 ? '/$total' : ''}',
+                progressLabel ??
+                    '$prefix$progress${total != null && total > 0 ? '/$total' : ''}',
                 style: AppTypography.sans(
                   color: Colors.white,
                   fontWeight: FontWeight.bold,
@@ -439,7 +448,7 @@ class MediaListCard extends StatelessWidget {
                                     Expanded(
                                       child: metric(
                                         anime ? 'Watched' : 'Read',
-                                        '$_progress',
+                                        progressLabel ?? '$_progress',
                                         primary: true,
                                       ),
                                     ),
@@ -460,7 +469,7 @@ class MediaListCard extends StatelessWidget {
                             ] else ...[
                               if (settings.showProgressInList)
                                 Text(
-                                  count,
+                                  progressLabel ?? count,
                                   style: AppTypography.sans(
                                     color: colors.textMuted,
                                     fontSize: 12,
@@ -512,13 +521,20 @@ class MediaListCard extends StatelessWidget {
   }) {
     final known = total != null && total > 0;
     final count = known ? '$_progress / $total' : '$_progress';
-    final unit = entry.type == 'ANIME' ? 'episodes' : 'chapters';
+    final unit = movie
+        ? 'movie'
+        : entry.type == 'ANIME'
+        ? 'episodes'
+        : 'chapters';
     final countdown = settings.showAiringInList ? _subtitleText() : '';
     return [
-      if (settings.showRemainingProgress && total != null && total > _progress)
+      if (!movie &&
+          settings.showRemainingProgress &&
+          total != null &&
+          total > _progress)
         '${total - _progress} left'
       else if (settings.showProgressInList)
-        grid ? count : '$count $unit',
+        progressLabel ?? (grid ? count : '$count $unit'),
       if (settings.showScoreInList && entry.score > 0)
         '★ ${_formatScore(entry.score, settings.scoreFormat)}',
       if (countdown.isNotEmpty) countdown,
@@ -609,7 +625,7 @@ class MediaListCard extends StatelessWidget {
     required num? total,
   }) {
     final completed = entry.status == 'COMPLETED';
-    final planning = entry.status == 'PLANNING';
+    final planning = movie || entry.status == 'PLANNING';
     final atEnd = total != null && total > 0 && _progress >= total;
     final callback = completed
         ? null
@@ -780,7 +796,7 @@ class MediaListCard extends StatelessWidget {
                                   Flexible(
                                     fit: FlexFit.tight,
                                     child: Text(
-                                      count,
+                                      progressLabel ?? count,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       textAlign: TextAlign.right,

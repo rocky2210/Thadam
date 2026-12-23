@@ -1,3 +1,4 @@
+import 'package:thadam/features/list/widgets/list_back_to_top_button.dart';
 import 'package:thadam/features/browse/widgets/browse_list_row.dart';
 import 'package:thadam/features/browse/widgets/catalog_filters.dart';
 import 'package:thadam/core/widgets/design/thadam_icon_toggle.dart';
@@ -11,7 +12,8 @@ import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:thadam/core/theme/thadam_colors.dart';
 import 'package:thadam/core/theme/app_typography.dart';
 import 'package:thadam/core/constants/app_constants.dart';
-import 'package:thadam/core/settings/settings_enums.dart' show AppListStyleExtension;
+import 'package:thadam/core/settings/settings_enums.dart'
+    show AppListStyleExtension;
 import 'package:thadam/core/settings/settings_manager.dart';
 import 'package:thadam/core/di/service_locator.dart';
 import 'package:thadam/core/network/anilist_client.dart';
@@ -326,7 +328,7 @@ class _BrowseScreenState extends State<BrowseScreen> {
                   'Browse',
                   style: AppTypography.sans(
                     color: colors.text,
-                    fontSize: colors.minimal ? 21 : 26,
+                    fontSize: AppTypography.pageTitleSize(colors.minimal),
                   ),
                 ),
                 const SizedBox(height: 3),
@@ -465,13 +467,15 @@ class _BrowseScreenState extends State<BrowseScreen> {
             ? _buildError(colors)
             : _items.isEmpty
             ? _buildEmpty(colors)
-            : ThadamRefreshIndicator(
-                onRefresh: () => _fetchPage(page: 1, refresh: true),
-                child: NotificationListener<ScrollNotification>(
-                  onNotification: _onResultsScroll,
-                  child: _gridView
-                      ? _buildGrid(settings.resolvedBrowseGridColumnCount)
-                      : _buildList(),
+            : NestedBrowseResults(
+                child: ThadamRefreshIndicator(
+                  onRefresh: () => _fetchPage(page: 1, refresh: true),
+                  child: NotificationListener<ScrollNotification>(
+                    onNotification: _onResultsScroll,
+                    child: _gridView
+                        ? _buildGrid(settings.resolvedBrowseGridColumnCount)
+                        : _buildList(),
+                  ),
                 ),
               ),
       ),

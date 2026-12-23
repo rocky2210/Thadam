@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:thadam/core/network/anilist_client.dart';
 import 'package:thadam/features/list/models/custom_list_options.dart';
+import 'package:thadam/features/list/services/anilist_progress.dart';
 import 'package:thadam/features/list/services/media_list_store.dart';
 
 class MangaListService {
@@ -60,23 +61,13 @@ class MangaListService {
     required int progress,
     String? status,
   }) async {
-    const mutation = r'''
-    mutation SaveMediaListEntry($id: Int, $progress: Int, $status: MediaListStatus) {
-      SaveMediaListEntry(id: $id, progress: $progress, status: $status) {
-        id
-        progress
-        status
-        updatedAt
-        completedAt { year }
-      }
-    }
-    ''';
     final viewerId = _client.viewerId;
-    final data = await _client.query(
-      mutation,
-      variables: {'id': entryId, 'progress': progress, 'status': status},
+    final saved = await saveAniListProgress(
+      _client,
+      entryId: entryId,
+      progress: progress,
+      status: status,
     );
-    final saved = data['SaveMediaListEntry'] as Map<String, dynamic>;
     if (viewerId != null) {
       unawaited(_store.applySavedEntry(viewerId, 'MANGA', entryId, saved));
     }

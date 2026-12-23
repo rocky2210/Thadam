@@ -3,7 +3,6 @@ import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:thadam/core/constants/app_constants.dart';
 import 'package:thadam/core/settings/settings_enums.dart';
 import 'package:thadam/core/settings/settings_manager.dart';
-import 'package:thadam/core/theme/app_typography.dart';
 import 'package:thadam/core/theme/thadam_colors.dart';
 import 'package:thadam/core/widgets/design/thadam_nav.dart';
 import 'package:thadam/features/settings/widgets/settings_picker.dart';
@@ -35,10 +34,7 @@ class NavigationSettingsScreen extends StatelessWidget {
           appBar: AppBar(
             backgroundColor: colors.background,
             elevation: 0,
-            title: Text(
-              'NAVIGATION',
-              style: AppTypography.display(color: colors.text, fontSize: 18),
-            ),
+            title: const Text('NAVIGATION'),
           ),
           body: SafeArea(
             top: false,

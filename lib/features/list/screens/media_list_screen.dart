@@ -1,3 +1,5 @@
+import 'package:thadam/features/home/widgets/home_layout.dart'
+    show AccountPageTitle;
 import 'package:thadam/core/network/anilist_client.dart';
 import 'package:thadam/features/detail/widgets/list_entry_editor.dart';
 import 'package:thadam/core/widgets/design/thadam_icon_toggle.dart';
@@ -85,6 +87,7 @@ class _MediaListScreenState extends State<MediaListScreen>
   final _airingClock = ValueNotifier<int>(0);
   Timer? _airingTimer;
   final Map<int, int> _queuedProgress = {};
+  final _confirmedEntries = <int, MediaListEntry>{};
   final _progressWrites = <int, Future<void>>{};
   int? _editingEntryId;
   _ListSort _sort = _ListSort.lastUpdated;
@@ -569,6 +572,8 @@ class _MediaListScreenState extends State<MediaListScreen>
   void _incrementProgress(MediaListEntry entry) {
     if (_editingEntryId == entry.id) return;
     final accountId = getIt<AuthService>().currentAccount?.id;
+    if (accountId == null) return;
+    entry = _listedEntry(entry) ?? entry;
     final isManga = _typeOf(entry) == MediaListTabType.manga;
     final total = entry.type == 'MOVIE'
         ? 1
@@ -579,6 +584,7 @@ class _MediaListScreenState extends State<MediaListScreen>
     if (total != null && entry.progress >= total) return;
     final nextProgress = entry.progress + 1;
     final completed = total != null && nextProgress >= total;
+    _confirmedEntries.putIfAbsent(entry.id, () => entry);
 
     _replaceEntry(
       entry,
@@ -599,6 +605,9 @@ class _MediaListScreenState extends State<MediaListScreen>
         write.whenComplete(() {
           if (identical(_progressWrites[entry.id], write)) {
             _progressWrites.remove(entry.id);
+            if (!_queuedProgress.containsKey(entry.id)) {
+              _confirmedEntries.remove(entry.id);
+            }
           }
         }),
       );
@@ -607,7 +616,7 @@ class _MediaListScreenState extends State<MediaListScreen>
 
   Future<void> _writeProgress(
     MediaListEntry entry,
-    int? accountId,
+    int accountId,
     int? total,
     bool isManga,
     Future<void>? previous,
@@ -620,10 +629,9 @@ class _MediaListScreenState extends State<MediaListScreen>
       return;
     }
     final completedUpdate = total != null && progress >= total;
-    final activeProvider = SettingsManager().activeProvider;
-
+    final Map<String, dynamic> saved;
     try {
-      final saved = isManga
+      saved = isManga
           ? await _mangaService.updateProgress(
               entryId: entry.id,
               progress: progress,
@@ -634,27 +642,35 @@ class _MediaListScreenState extends State<MediaListScreen>
               progress: progress,
               status: completedUpdate ? 'COMPLETED' : null,
             );
-
+    } catch (error) {
       if (!mounted || accountId != getIt<AnilistClient>().viewerId) return;
-      final current = _listedEntry(entry);
-      if (current != null &&
-          current.progress == progress &&
-          !_queuedProgress.containsKey(entry.id)) {
-        _replaceEntry(entry, current.copyWith(saved: saved));
+      // A newer tap may already be queued while this request is in flight.
+      if (_listedEntry(entry)?.progress != progress) return;
+      final confirmed = _confirmedEntries[entry.id];
+      if (confirmed != null) _replaceEntry(entry, confirmed);
+      final reason = error is AnilistException
+          ? error.message
+          : 'Please try again.';
+      ScaffoldMessenger.of(context).showSnackBar(
+        ThadamSnackBar(
+          content: Text('Could not update ${entry.title}. $reason'),
+        ),
+      );
+      unawaited(_refreshList(_typeOf(entry)));
+      return;
+    }
+
+    if (!mounted || accountId != getIt<AnilistClient>().viewerId) return;
+    final confirmed = (_confirmedEntries[entry.id] ?? entry).copyWith(
+      saved: saved,
+    );
+    _confirmedEntries[entry.id] = confirmed;
+    if (_listedEntry(entry)?.progress == progress) {
+      _replaceEntry(entry, confirmed);
+      if (completedUpdate && confirmed.status == 'COMPLETED') {
+        showThadamConfetti(context);
       }
-      if (completedUpdate) showThadamConfetti(context);
-      _showProgressToast(entry, saved['progress'] as int? ?? progress);
-    } catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          ThadamSnackBar(
-            content: Text(
-              'Could not update ${entry.title} in ${activeProvider.displayName}',
-            ),
-          ),
-        );
-        unawaited(_refreshList(_typeOf(entry)));
-      }
+      _showProgressToast(entry, confirmed.progress);
     }
   }
 
@@ -917,17 +933,11 @@ class _MediaListScreenState extends State<MediaListScreen>
             title: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'My List',
-                  style: AppTypography.sans(
-                    color: colors.text,
-                    fontSize: colors.minimal ? 21 : 26,
-                  ),
-                ),
+                const AccountPageTitle('My List'),
                 const SizedBox(height: 3),
                 Text(
                   [
-                    '${_statusCounts['ALL'] ?? 0} · AniList',
+                    '${_statusCounts['ALL'] ?? 0} titles',
                     if (_lastRefreshLabel case final label?) label,
                   ].join(' · '),
                   maxLines: 1,

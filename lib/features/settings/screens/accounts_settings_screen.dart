@@ -1,3 +1,4 @@
+import 'package:thadam/features/simkl/account.dart';
 import 'package:thadam/features/myanimelist/account.dart';
 import 'package:thadam/features/settings/widgets/account_picker.dart';
 import 'package:thadam/core/widgets/thadam_snack_bar.dart';
@@ -35,6 +36,9 @@ class _AccountsSettingsScreenState extends State<AccountsSettingsScreen> {
       listenable: Listenable.merge([_auth, _settings]),
       builder: (context, _) {
         final activeProvider = _settings.activeProvider;
+        if (activeProvider == AppServiceProvider.simkl) {
+          return const SimklAccount();
+        }
         if (activeProvider == AppServiceProvider.myanimelist) {
           return const MyAnimeListAccount();
         }
@@ -50,10 +54,7 @@ class _AccountsSettingsScreenState extends State<AccountsSettingsScreen> {
           appBar: AppBar(
             backgroundColor: colors.background,
             surfaceTintColor: Colors.transparent,
-            title: Text(
-              'Accounts',
-              style: AppTypography.display(color: colors.text, fontSize: 18),
-            ),
+            title: const Text('Accounts'),
           ),
           body: ListView(
             padding: const EdgeInsets.symmetric(vertical: 12),

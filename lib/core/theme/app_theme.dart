@@ -86,19 +86,24 @@ class AppTheme {
       dialogTheme: _dialog(p),
       bottomSheetTheme: _bottomSheet(p),
       appBarTheme: minimal
-          ? _appBar(p).copyWith(backgroundColor: p.surface, elevation: 0)
-          : _appBar(p),
-      inputDecorationTheme: minimal ? _inputDecoration(p).copyWith(
-        fillColor: p.background,
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
-          borderSide: BorderSide(color: p.border),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
-          borderSide: BorderSide(color: p.accent, width: 1.5),
-        ),
-      ) : _inputDecoration(p),
+          ? _appBar(
+              p,
+              minimal,
+            ).copyWith(backgroundColor: p.surface, elevation: 0)
+          : _appBar(p, minimal),
+      inputDecorationTheme: minimal
+          ? _inputDecoration(p).copyWith(
+              fillColor: p.background,
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+                borderSide: BorderSide(color: p.border),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+                borderSide: BorderSide(color: p.accent, width: 1.5),
+              ),
+            )
+          : _inputDecoration(p),
       chipTheme: _chip(p),
       cardTheme: _card(p),
       textButtonTheme: _textButton(p),
@@ -193,13 +198,16 @@ class AppTheme {
         ),
       );
 
-  static AppBarTheme _appBar(ThadamPalette p) => AppBarTheme(
+  static AppBarTheme _appBar(ThadamPalette p, bool minimal) => AppBarTheme(
     backgroundColor: p.background,
     surfaceTintColor: Colors.transparent,
     elevation: 0,
     scrolledUnderElevation: 0,
     iconTheme: IconThemeData(color: p.text),
-    titleTextStyle: AppTypography.display(color: p.text, fontSize: 20),
+    titleTextStyle: AppTypography.display(
+      color: p.text,
+      fontSize: AppTypography.pageTitleSize(minimal),
+    ),
   );
 
   static InputDecorationTheme _inputDecoration(ThadamPalette p) {

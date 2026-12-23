@@ -1,8 +1,31 @@
 part of 'shell.dart';
 
-class _Details extends StatelessWidget {
+class _Details extends StatefulWidget {
   const _Details(this.preview);
   final MediaItem preview;
+  @override
+  State<_Details> createState() => _DetailsState();
+}
+
+class _DetailsState extends State<_Details> {
+  MediaItem get preview => widget.preview;
+  Future<Json?>? _pendingEntry;
+  (int, int)? _entryRevision;
+  Future<Json?> entry() {
+    final revision = (malClient.generation, malClient.changes.value);
+    if (!malClient.connected) return Future.value(null);
+    if (_entryRevision != revision) {
+      _entryRevision = revision;
+      _pendingEntry = null;
+    }
+    return _pendingEntry ??= malClient
+        .entry(_kind(preview.type == 'ANIME'), preview.id)
+        .catchError((Object e) {
+          if (_entryRevision == revision) _pendingEntry = null;
+          throw e;
+        });
+  }
+
   @override
   Widget build(BuildContext context) {
     final anime = preview.type == 'ANIME';
@@ -25,11 +48,18 @@ class _Details extends StatelessWidget {
         }
         final titles = <String>{
           item.title,
+          for (final value in [
+            data['title'],
+            data['title_english'],
+            data['title_japanese'],
+            if (data['title_synonyms'] is List) ...data['title_synonyms'],
+          ])
+            if (value is String && value.trim().isNotEmpty) value,
           for (final row in rows(data['titles']))
             if (row['title'] is String) row['title'],
         };
         final related = rows(data['relations']);
-        final genres = [...rows(data['genres']), ...rows(data['themes'])];
+
         final tabs = [
           'Details',
           if (anime) 'Episodes',
@@ -37,7 +67,7 @@ class _Details extends StatelessWidget {
           'Characters',
           'Stats',
           'Reviews',
-          'Titles',
+          'Activity',
         ];
         Future<void> copy(String text) async {
           await Clipboard.setData(ClipboardData(text: text));
@@ -197,187 +227,20 @@ class _Details extends StatelessWidget {
                       Expanded(
                         child: TabBarView(
                           children: [
-                            ListView(
-                              padding: _padding,
-                              children: [
-                                if (genres.isNotEmpty)
-                                  if (colors.minimal)
-                                    detailGenres(colors, [
-                                      for (final g in genres)
-                                        ((g['name'] ?? '').toString(), null),
-                                    ])
-                                  else Wrap(
-                                    spacing: 6,
-                                    runSpacing: 6,
-                                    children: [
-                                      for (final g in genres)
-                                        ThadamOutlineChip(
-                                          label: g['name'],
-                                          compact: true,
-                                        ),
-                                    ],
-                                  ),
-                                _heading(context, 'Synopsis'),
-                                SelectableText(
-                                  data['synopsis'] ?? 'No synopsis available.',
-                                ),
-                                _heading(context, 'Information'),
-                                entryPanel(
-                                  context,
-                                  Column(
-                                    children: [
-                                      for (final pair in <String, dynamic>{
-                                        'Format': item.format,
-                                        'Status': item.status,
-                                        if (anime) 'Episodes': item.episodes,
-                                        if (!anime) 'Chapters': item.chapters,
-                                        if (!anime) 'Volumes': data['volumes'],
-                                        anime ? 'Aired' : 'Published':
-                                            data[anime
-                                                ? 'aired'
-                                                : 'published']?['string'],
-                                        'Season': data['season'] == null
-                                            ? null
-                                            : "${_label(data['season'])} ${data['year'] ?? ''}",
-                                        'Broadcast':
-                                            data['broadcast']?['string'],
-                                        'Duration': data['duration'],
-                                        'Source': data['source'],
-                                        'Rating': data['rating'],
-                                      }.entries)
-                                        if (pair.value != null)
-                                          _fact(
-                                            context,
-                                            pair.key,
-                                            pair.value.toString(),
-                                          ),
-                                    ],
-                                  ),
-                                ),
-                                for (final key in [
-                                  'studios',
-                                  'authors',
-                                  'producers',
-                                  'serializations',
-                                  'demographics',
-                                ])
-                                  if (rows(data[key]).isNotEmpty) ...[
-                                    _heading(
-                                      context,
-                                      key[0].toUpperCase() + key.substring(1),
-                                    ),
-                                    Text(
-                                      rows(
-                                        data[key],
-                                      ).map((e) => e['name']).join(', '),
-                                    ),
-                                  ],
-                                if (data['background'] != null) ...[
-                                  _heading(context, 'Background'),
-                                  Text(data['background']),
-                                ],
-                                for (final link in rows(data['streaming']))
-                                  ListTile(
-                                    title: Text(link['name']),
-                                    trailing: const Icon(
-                                      LucideIcons.external_link,
-                                    ),
-                                    onTap: () {
-                                      final url = Uri.tryParse(
-                                        link['url'] ?? '',
-                                      );
-                                      if (url?.scheme == 'https') {
-                                        launchUrl(url!);
-                                      }
-                                    },
-                                  ),
-                              ],
-                            ),
+                            _Information(data, item, titles, copy, entry),
                             if (anime)
                               _DetailFeed(
                                 'anime/${item.id}/episodes',
-                                episodes: true,
+                                series: item,
+                                entry: entry,
                               ),
-                            if (related.isNotEmpty)
-                              ListView(
-                                padding: _padding,
-                                children: [
-                                  for (final group in related)
-                                    for (final r in rows(group['entry']))
-                                      if ([
-                                            'anime',
-                                            'manga',
-                                          ].contains(r['type']) &&
-                                          r['mal_id'] is int)
-                                        ListTile(
-                                          title: Text(r['name']),
-                                          subtitle: Text(group['relation']),
-                                          trailing: const Icon(
-                                            LucideIcons.chevron_right,
-                                          ),
-                                          onTap: () => _details(
-                                            context,
-                                            MediaItem(
-                                              id: r['mal_id'],
-                                              title: r['name'],
-                                              type: r['type']
-                                                  .toString()
-                                                  .toUpperCase(),
-                                              coverImage: '',
-                                            ),
-                                          ),
-                                        ),
-                                ],
-                              ),
-                            _Load(
-                              () => catalog.get('$kind/${item.id}/characters'),
-                              (result, _) {
-                                final cast = rows(result['data']);
-                                if (cast.isEmpty) {
-                                  return const Center(
-                                    child: Text('No characters found.'),
-                                  );
-                                }
-                                return ListView.builder(
-                                  padding: _padding,
-                                  itemCount: cast.length,
-                                  itemBuilder: (context, i) {
-                                    final c = object(cast[i]['character']);
-                                    return ListTile(
-                                      leading: ThadamMediaImage(
-                                        imageUrl:
-                                            c['images']?['jpg']?['image_url'] ??
-                                            '',
-                                        isAdult: item.isAdult,
-                                        width: 38,
-                                        height: 52,
-                                        fit: BoxFit.cover,
-                                        errorWidget: (_, _, _) =>
-                                            const Icon(LucideIcons.user),
-                                      ),
-                                      title: Text(c['name'] ?? ''),
-                                      subtitle: Text(cast[i]['role'] ?? ''),
-                                    );
-                                  },
-                                );
-                              },
-                            ),
+                            if (related.isNotEmpty) _Related(related),
+                            _Characters(item, data),
                             _stats(context, kind, item.id, data),
                             _DetailFeed('$kind/${item.id}/reviews'),
-                            ListView(
-                              padding: _padding,
-                              children: [
-                                for (final title in titles)
-                                  ListTile(
-                                    trailing: const Icon(
-                                      LucideIcons.copy,
-                                      size: 18,
-                                    ),
-                                    title: Text(title),
-                                    onTap: () => copy(title),
-                                    onLongPress: () => copy(title),
-                                  ),
-                              ],
+                            _DetailFeed(
+                              '$kind/${item.id}/userupdates',
+                              activity: true,
                             ),
                           ],
                         ),
@@ -399,9 +262,7 @@ class _Details extends StatelessWidget {
                     builder: (context, _) {
                       if (!malClient.connected) return _connect(context);
                       return _Load<Json>(
-                        () async => {
-                          'entry': await malClient.entry(kind, item.id),
-                        },
+                        () async => {'entry': await entry()},
                         (response, _) {
                           final entry = response['entry'] as Json?;
                           return FilledButton.icon(
@@ -876,15 +737,35 @@ Widget _stats(BuildContext context, String kind, int id, Json data) {
 }
 
 class _DetailFeed extends StatefulWidget {
-  const _DetailFeed(this.path, {this.episodes = false});
+  const _DetailFeed(
+    this.path, {
+    this.series,
+    this.entry,
+    this.activity = false,
+  });
   final String path;
-  final bool episodes;
+  final bool activity;
+  final MediaItem? series;
+  final Future<Json?> Function()? entry;
   @override
   State<_DetailFeed> createState() => _DetailFeedState();
 }
 
-class _DetailFeedState extends State<_DetailFeed> {
+class _DetailFeedState extends State<_DetailFeed>
+    with
+        EpisodeLayout<_DetailFeed>,
+        AutomaticKeepAliveClientMixin<_DetailFeed> {
+  @override
+  bool get wantKeepAlive => true;
+  @override
+  String? get episodePoster => widget.series?.coverImage;
+  @override
+  bool? get adultEpisodes => widget.series?.isAdult;
+  @override
+  String? get episodeSource => null;
+
   final entries = <Json>[];
+  final episodes = <int, AnimeEpisode>{};
   int page = 1;
   bool more = true, busy = false;
   Object? error;
@@ -904,21 +785,82 @@ class _DetailFeedState extends State<_DetailFeed> {
       final response = await catalog.get(widget.path, query: {'page': '$page'});
       if (!mounted) return;
       final items = rows(response['data']);
-      entries.addAll(items);
-      more =
-          items.isNotEmpty && response['pagination']?['has_next_page'] == true;
+      if (widget.series != null) {
+        // Fetch subsequent pages while the tab is visible so sorting and
+        // episode search cover long-running series too.
+        final before = episodes.length;
+        for (final row in items) {
+          final episode = _episode(row);
+          episodes[episode.number] = episode;
+        }
+        more =
+            episodes.length > before &&
+            response['pagination']?['has_next_page'] == true;
+      } else {
+        entries.addAll(items);
+        more =
+            items.isNotEmpty &&
+            response['pagination']?['has_next_page'] == true;
+      }
       page++;
     } catch (e) {
       error = e;
     } finally {
       if (mounted) setState(() => busy = false);
     }
+    if (mounted &&
+        widget.series != null &&
+        more &&
+        error == null &&
+        TickerMode.of(context)) {
+      unawaited(load());
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final colors = context.thadamColors;
+    if (widget.series != null) {
+      return ValueListenableBuilder(
+        valueListenable: malClient.changes,
+        builder: (context, _, _) => FutureBuilder<Json?>(
+          future: widget.entry!(),
+          builder: (context, snapshot) {
+            final available = episodes.values.toList();
+            final watched = _progress(snapshot.data ?? {}, true);
+            return CustomScrollView(
+              key: PageStorageKey(widget.path),
+              slivers: [
+                if (episodes.isNotEmpty)
+                  ...episodeSlivers(colors, available, watched),
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: _padding,
+                    child: Center(
+                      child: busy
+                          ? const ThadamSpinner()
+                          : error != null
+                          ? _retry(error, load)
+                          : more
+                          ? OutlinedButton(
+                              onPressed: load,
+                              child: const Text('Load more episodes'),
+                            )
+                          : episodes.isEmpty
+                          ? const Text('No episode data available')
+                          : const SizedBox.shrink(),
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+      );
+    }
     return ListView.separated(
+      key: PageStorageKey(widget.path),
       padding: _padding,
       itemCount: entries.length + 1,
       separatorBuilder: (_, _) => const SizedBox(height: 10),
@@ -936,37 +878,25 @@ class _DetailFeedState extends State<_DetailFeed> {
                   )
                 : entries.isEmpty
                 ? Text(
-                    widget.episodes
-                        ? 'No episodes available'
+                    widget.activity
+                        ? 'No recent public activity'
                         : 'No reviews available',
                   )
                 : const SizedBox.shrink(),
           );
         }
         final row = entries[index];
-        final episode = widget.episodes;
-        final title = episode
-            ? (row['title'] ?? 'Episode ${row['mal_id']}')
-            : (row['user']?['username'] ?? 'MyAnimeList reviewer');
-        final body = episode ? row['synopsis'] : row['review'];
-        final date = DateTime.tryParse(row[episode ? 'aired' : 'date'] ?? '');
+        if (widget.activity) return _activityRow(context, row);
+        final title = row['user']?['username'] ?? 'MyAnimeList reviewer';
+        final body = row['review'];
+        final date = DateTime.tryParse(row['date'] ?? '');
         final subtitle = [
           if (date != null)
             MaterialLocalizations.of(context).formatMediumDate(date),
           if (row['score'] != null) "★ ${row['score']}",
-          if (row['filler'] == true) 'Filler',
-          if (row['recap'] == true) 'Recap',
           if (row['is_spoiler'] == true) 'Spoilers',
         ].join(' · ');
-        final leading = episode
-            ? Text(
-                "#${row['mal_id']}",
-                style: AppTypography.display(
-                  color: colors.accent,
-                  fontSize: 14,
-                ),
-              )
-            : Icon(LucideIcons.user, color: colors.textMuted);
+        final leading = Icon(LucideIcons.user, color: colors.textMuted);
         return entryPanel(
           context,
           body is! String || body.isEmpty

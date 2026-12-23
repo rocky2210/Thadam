@@ -2,7 +2,6 @@ import 'package:thadam/features/settings/screens/my_services_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:thadam/core/theme/thadam_colors.dart';
-import 'package:thadam/core/theme/app_typography.dart';
 import 'package:thadam/core/settings/settings_manager.dart';
 import 'package:thadam/core/settings/settings_enums.dart';
 import 'package:thadam/features/settings/widgets/settings_picker.dart';
@@ -23,14 +22,31 @@ class GeneralSettingsScreen extends StatelessWidget {
           backgroundColor: colors.background,
           appBar: AppBar(
             backgroundColor: colors.background,
-            title: Text(
-              'GENERAL',
-              style: AppTypography.display(color: colors.text, fontSize: 18),
-            ),
+            title: const Text('GENERAL'),
           ),
           body: ListView(
             padding: const EdgeInsets.symmetric(vertical: 12),
             children: [
+              if (settings.activeProvider == AppServiceProvider.simkl)
+                SettingsGroup(
+                  title: 'SIMKL',
+                  children: [
+                    SettingsTile(
+                      icon: LucideIcons.tv,
+                      title: 'Start view',
+                      subtitle:
+                          SettingsManager.simklViews[settings.simklStart]!,
+                      onTap: () => showSettingsPicker<String>(
+                        context,
+                        title: 'Start view',
+                        selected: settings.simklStart,
+                        options: SettingsManager.simklViews.keys.toList(),
+                        label: (v) => SettingsManager.simklViews[v]!,
+                        select: settings.setSimklStart,
+                      ),
+                    ),
+                  ],
+                ),
               SettingsGroup(
                 title: 'LANGUAGE',
                 children: [
@@ -42,7 +58,8 @@ class GeneralSettingsScreen extends StatelessWidget {
                   ),
                 ],
               ),
-              if (settings.activeProvider == AppServiceProvider.anilist)
+              if (settings.activeProvider != AppServiceProvider.mangabaka &&
+                  settings.activeProvider != AppServiceProvider.simkl)
                 SettingsGroup(
                   title: 'STREAMING',
                   children: [

@@ -19,7 +19,7 @@ import 'package:thadam/features/list/widgets/media_list_card.dart';
 import 'package:thadam/features/list/models/media_list_models.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart' show Clipboard, ClipboardData;
+import 'package:thadam/core/widgets/copyable_media_title.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -141,7 +141,10 @@ AppBar _bar(
     actionsIconTheme: IconThemeData(color: colors.textMuted, size: 21),
     title: Text(
       title,
-      style: AppTypography.display(color: colors.text, fontSize: 20),
+      style: AppTypography.display(
+        color: colors.text,
+        fontSize: AppTypography.pageTitleSize(colors.minimal),
+      ),
     ),
     actions: actions,
   );

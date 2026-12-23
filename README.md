@@ -1,10 +1,22 @@
 # Thadam 2.0.0
 
-Thadam is a Flutter app for Android that helps you discover anime and manga and track what you watch or read with [AniList](https://anilist.co/), [MyAnimeList](https://myanimelist.net/) or [MangaBaka](https://mangabaka.org/).
+Thadam is a Flutter app for Android that helps you discover and track anime, manga, movies and TV series with [AniList](https://anilist.co/), [MyAnimeList](https://myanimelist.net/), [MangaBaka](https://mangabaka.org/) and [Simkl](https://simkl.com/).
 
 ## Getting started
 
-Open **Settings → Accounts** to choose a provider and sign in. To switch accounts later, tap the arrows beside Refresh on **Profile**. Each provider keeps its own library, lists, and reading progress. Switching accounts does not copy or merge entries.
+Open **Settings → Accounts** to choose a provider and sign in. You can also tap the provider name on **Home**, **My List** or MangaBaka’s **My Library** to switch accounts. Each provider keeps its own library and progress. Switching accounts does not copy or merge entries.
+
+In **Browse**, switch between cards and rows. After scrolling down, tap the up arrow to return to the search and filter controls.
+
+## Simkl
+
+- **Discover** — Switch between Movies, TV Series and Anime on Home, Browse and Calendar. Explore trending and top-rated titles, search by name or tap a genre on a title’s details page to open filtered results.
+- **My List** — Swipe between status tabs or choose All. For movies and TV series, use **Animation only** or **Exclude animation**. The first lookup can take longer when synced entries lack genre data.
+- **Progress** — Tap **+** to advance to the next episode across seasons. In the editor, adjust season counts, change status, rate a title and choose **Now**, **Release** or **Custom** for watch dates.
+- **Details** — Tap a title to copy it. Explore episodes, trailers, cast, similar titles, reviews, statistics and streaming options where available.
+- **Preferences** — Choose your starting media type in General settings and set default status tabs for each media type in List customization.
+
+Simkl handles sign-in, list updates and watch history. Optional TMDB data supplements title details, including cast, reviews and streaming availability.
 
 ## MyAnimeList
 
@@ -40,6 +52,7 @@ Thadam uses the [official MyAnimeList API](https://myanimelist.net/apiconfig/ref
 
 ## AniList
 
+- **Quick progress** — Tap **+** in My List to advance an episode or chapter. Reaching the known total marks the entry Completed. If a save fails, Thadam restores the last confirmed count and shows the error.
 - **AniList tracking** — Update episode and chapter progress, reading or watching status, ratings, and notes. Browse your custom lists or edit which collections a title belongs to.
 - **Discovery** — Browse trending and popular titles, search with filters, and explore series details, characters, related titles, and streaming links.
 - **Calendar and notifications** — See upcoming anime episodes, filter the calendar to your tracked shows, and browse AniList notifications.
@@ -48,7 +61,7 @@ Thadam uses the [official MyAnimeList API](https://myanimelist.net/apiconfig/ref
 
 ## MangaBaka
 
-- **Discovery** — Explore manga, manhwa, manhua, original English-language works, and novels. Filter by format or publication status, then explore related and similar titles.
+- **Discovery** — Explore manga, manhwa, manhua, original English-language works, and novels. Filter by format or publication status, or tap a genre on a title’s details page to browse matching series.
 - **My Library and My Lists** — Track chapters, volumes, ratings, and rereads. Swipe between status tabs, including Considering, or filter to private entries. Reaching the final known chapter marks the series Completed and triggers confetti after saving.
 - **Stacks** — Browse public stacks, see their format breakdown, and upvote, save, or follow them. Following a stack also saves it. Unsaving a followed stack also unfollows it.
 - **Profile and news** — View your reading activity, title count, chapter and volume totals, and mean score. Read news, reviews, and release announcements inside Thadam.
@@ -57,13 +70,15 @@ If you connected MangaBaka before stack actions were available, you may need to 
 
 ## Customization
 
+Turn on **Settings → Appearance → Minimal design** for a simpler layout across all four providers. It works with your selected theme and accent, keeps status swipes and makes the back-to-top button jump instantly. Turn it off to return to your previous layout. You can also pair the Charcoal theme with a soft pastel yellow accent.
+
 Choose a theme, accent color, typography, and card or list layout. Set your start page and drag navigation tabs into your preferred order. The default status tab also applies to custom lists. Content settings control adult title visibility and cover blurring.
 
 ## Run locally
 
-For sign-in, copy `.env.example` to `.env` in the project root and fill in the OAuth client IDs for AniList, MangaBaka and MyAnimeList. Android reads this ignored file at build time. Environment variables with the same names take precedence. Rebuild after changing IDs. On other platforms, pass `--dart-define-from-file=.env` to Flutter.
+Copy `.env.example` to `.env` in the project root. Set the OAuth client IDs for the providers you use (`ANILIST_CLIENT_ID`, `MANGABAKA_CLIENT_ID`, `MAL_CLIENT_ID` and `SIMKL_CLIENT_ID`). Optionally set `TMDB_API_KEY` for additional Simkl metadata. Android reads this ignored file at build time. Environment variables with the same names take precedence. Rebuild after changing values. On other platforms, pass `--dart-define-from-file=.env` to Flutter.
 
-Register `thadam://auth` for MyAnimeList and `thadam://mangabaka-auth` for MangaBaka. Client IDs are bundled in the app. Keep client secrets out of the build.
+Register `thadam://auth` for MyAnimeList and Simkl and `thadam://mangabaka-auth` for MangaBaka. Client IDs and the optional TMDB API key are bundled in the app. Keep client secrets and personal access tokens out of the build.
 
 With Flutter and the Android SDK installed, connect an Android device or start an emulator, then run the following commands from the project root.
 

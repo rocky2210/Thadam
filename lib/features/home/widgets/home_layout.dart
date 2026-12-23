@@ -33,7 +33,10 @@ class HomeAppBar extends StatelessWidget {
             children: [
               Text(
                 'Thadam',
-                style: AppTypography.display(color: colors.text, fontSize: 21),
+                style: AppTypography.display(
+                  color: colors.text,
+                  fontSize: AppTypography.pageTitleSize(colors.minimal),
+                ),
               ),
               Text(
                 activeProvider.displayName,
@@ -52,22 +55,62 @@ class HomeAppBar extends StatelessWidget {
       floating: true,
       backgroundColor: colors.background,
       elevation: 0,
-      title: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            'THADAM',
-            style: AppTypography.display(color: colors.accent, fontSize: 22),
+      title: const AccountPageTitle('THADAM', home: true),
+      actions: [
+        Container(
+          height: 38,
+          margin: const EdgeInsets.only(right: 12),
+          padding: const EdgeInsets.all(2),
+          decoration: BoxDecoration(
+            color: colors.surfaceRaised,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: colors.border.withValues(alpha: 0.6)),
           ),
-          const SizedBox(width: 8),
-          Flexible(
-            child: GestureDetector(
+          child: Row(children: actions),
+        ),
+      ],
+    );
+  }
+}
+
+class AccountPageTitle extends StatelessWidget {
+  const AccountPageTitle(this.title, {super.key, this.home = false});
+
+  final String title;
+  final bool home;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.thadamColors;
+    final provider = SettingsManager().activeProvider.displayName;
+    final size = AppTypography.pageTitleSize(colors.minimal);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Flexible(
+          flex: 3,
+          child: Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: home
+                ? AppTypography.display(color: colors.accent, fontSize: size)
+                : AppTypography.sans(color: colors.text, fontSize: size),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Flexible(
+          flex: 2,
+          child: Tooltip(
+            message: 'Switch account · $provider',
+            child: InkWell(
               onTap: () => Navigator.push(
                 context,
                 MaterialPageRoute(
                   builder: (_) => const AccountsSettingsScreen(),
                 ),
               ),
+              borderRadius: BorderRadius.circular(6),
               child: Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 7,
@@ -82,7 +125,7 @@ class HomeAppBar extends StatelessWidget {
                   ),
                 ),
                 child: Text(
-                  activeProvider.displayName.toUpperCase(),
+                  provider.toUpperCase(),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTypography.display(
@@ -93,19 +136,6 @@ class HomeAppBar extends StatelessWidget {
               ),
             ),
           ),
-        ],
-      ),
-      actions: [
-        Container(
-          height: 38,
-          margin: const EdgeInsets.only(right: 12),
-          padding: const EdgeInsets.all(2),
-          decoration: BoxDecoration(
-            color: colors.surfaceRaised,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: colors.border.withValues(alpha: 0.6)),
-          ),
-          child: Row(children: actions),
         ),
       ],
     );

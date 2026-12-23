@@ -7,6 +7,8 @@ import 'package:thadam/core/settings/settings_manager.dart';
 class AppTypography {
   const AppTypography._();
 
+  static double pageTitleSize(bool minimal) => minimal ? 21 : 22;
+
   static const List<String> availableDisplayFonts = [
     'Google Sans',
     'Cascadia Code',

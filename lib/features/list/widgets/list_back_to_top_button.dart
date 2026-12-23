@@ -35,12 +35,53 @@ class ListBackToTopButton extends StatelessWidget {
             heroTag: heroTag,
             tooltip: 'Back to top',
             onPressed: visible ? onPressed : null,
-            backgroundColor: colors.surface,
-            foregroundColor: colors.accent,
+            backgroundColor: colors.accent,
+            foregroundColor: colors.surface,
             child: const Icon(LucideIcons.arrow_up, size: 26),
           ),
         ),
       ),
+    );
+  }
+}
+
+/// The results scroll inside the header. Driving the outer controller to zero
+/// restores both the results and the collapsed search and filter controls.
+class NestedBrowseResults extends StatelessWidget {
+  const NestedBrowseResults({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final nested = context.findAncestorStateOfType<NestedScrollViewState>()!;
+    final inner = nested.innerController;
+    final outer = nested.outerController;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        child,
+        Positioned(
+          right: 16,
+          bottom: 16,
+          child: ListenableBuilder(
+            listenable: inner,
+            builder: (context, _) {
+              final visible = inner.positions.any(
+                (position) => position.hasPixels && position.pixels > 240,
+              );
+              return IgnorePointer(
+                ignoring: !visible,
+                child: ListBackToTopButton(
+                  visible: visible,
+                  onPressed: () => AppMotion.backToTop(outer),
+                  heroTag: 'browse-top-${identityHashCode(inner)}',
+                ),
+              );
+            },
+          ),
+        ),
+      ],
     );
   }
 }

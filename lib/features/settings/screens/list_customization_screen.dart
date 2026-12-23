@@ -53,6 +53,7 @@ class _ListCustomizationScreenState extends State<ListCustomizationScreen>
     super.dispose();
   }
 
+  bool get _simkl => _s.activeProvider == AppServiceProvider.simkl;
   bool get _mangaBaka => _s.activeProvider == AppServiceProvider.mangabaka;
   AppListStyle get _currentStyle => _tab == _ScopeTab.library
       ? (_s.separateListStyles
@@ -137,10 +138,7 @@ class _ListCustomizationScreenState extends State<ListCustomizationScreen>
       appBar: AppBar(
         backgroundColor: colors.background,
         surfaceTintColor: Colors.transparent,
-        title: Text(
-          'LIST CUSTOMIZATION',
-          style: AppTypography.display(color: colors.text, fontSize: 18),
-        ),
+        title: const Text('LIST CUSTOMIZATION'),
       ),
       body: ListenableBuilder(
         listenable: _s,
@@ -379,7 +377,7 @@ class _ListCustomizationScreenState extends State<ListCustomizationScreen>
               value: _s.showScoreInList,
               onChanged: _s.setShowScoreInList,
             ),
-            if (!_mangaBaka)
+            if (!_mangaBaka && !_simkl)
               SettingsSwitchTile(
                 icon: LucideIcons.clock,
                 title: 'Show airing countdown',
@@ -406,7 +404,31 @@ class _ListCustomizationScreenState extends State<ListCustomizationScreen>
           title: 'DEFAULT LIST TAB',
           inset: 0,
           children: [
-            if (_mangaBaka)
+            if (_simkl) ...[
+              _DefaultListTabSelector(
+                label: 'My List start view',
+                value: _s.simklListStart,
+                labels: const {
+                  'default': 'Use General setting',
+                  ...SettingsManager.simklViews,
+                },
+                onChanged: _s.setSimklListStart,
+              ),
+              for (final view in SettingsManager.simklViews.entries)
+                _DefaultListTabSelector(
+                  label: view.value,
+                  value: _s.simklTab(view.key),
+                  labels: {
+                    'ALL': 'All',
+                    if (view.key != 'movies') 'CURRENT': 'Watching',
+                    'PLANNING': 'Plan to watch',
+                    'COMPLETED': 'Completed',
+                    if (view.key != 'movies') 'PAUSED': 'On hold',
+                    'DROPPED': 'Dropped',
+                  },
+                  onChanged: (v) => _s.setSimklTab(view.key, v),
+                ),
+            ] else if (_mangaBaka)
               _DefaultListTabSelector(
                 label: 'MangaBaka',
                 value: _s.mangaBakaDefaultTab,
@@ -468,12 +490,18 @@ class _DefaultListTabSelector extends StatelessWidget {
   Widget build(BuildContext context) {
     final selected = labels.containsKey(value) ? value : 'ALL';
     return SettingsTile(
-      icon: label == 'Anime' ? LucideIcons.clapperboard : LucideIcons.book_open,
+      icon: switch (label) {
+        'Anime' => LucideIcons.clapperboard,
+        'TV series' => LucideIcons.tv,
+        'Movies' => LucideIcons.film,
+        'My List start view' => LucideIcons.list,
+        _ => LucideIcons.book_open,
+      },
       title: label,
       subtitle: labels[selected],
       onTap: () => showSettingsPicker<String>(
         context,
-        title: '$label default tab',
+        title: label == 'My List start view' ? label : '$label default tab',
         selected: selected,
         options: labels.keys.toList(),
         label: (status) => labels[status]!,

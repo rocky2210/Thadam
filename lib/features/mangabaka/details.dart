@@ -13,47 +13,6 @@ Widget _markdown(String value) => MarkdownBody(
   imageBuilder: (_, _, alt) => Text(alt ?? ''),
 );
 
-Future<void> _copyTitle(BuildContext context, String title) async {
-  final messenger = ScaffoldMessenger.of(context);
-  try {
-    await Clipboard.setData(ClipboardData(text: title));
-  } catch (_) {
-    if (context.mounted) {
-      messenger.showSnackBar(
-        ThadamSnackBar(content: const Text('Could not copy title')),
-      );
-    }
-    return;
-  }
-  if (context.mounted) {
-    messenger.showSnackBar(ThadamSnackBar(content: const Text('Title copied')));
-  }
-}
-
-Widget _titleText(
-  BuildContext context,
-  String title, {
-  TextStyle? style,
-  int? maxLines,
-}) {
-  void copy() => _copyTitle(context, title);
-  return Semantics(
-    button: true,
-    hint: 'Copy title',
-    child: GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: copy,
-      onLongPress: copy,
-      child: Text(
-        title,
-        style: style,
-        maxLines: maxLines,
-        overflow: maxLines == null ? null : TextOverflow.ellipsis,
-      ),
-    ),
-  );
-}
-
 class _Details extends StatelessWidget {
   final Json preview;
   const _Details(this.preview);
@@ -78,6 +37,10 @@ class _Details extends StatelessWidget {
         ).where((t) => t['is_spoiler'] != true && _allowed(t));
         final published = object(series['published']);
         final genres = tags.where((tag) => tag['is_genre'] == true);
+        void openGenre(Json genre) {
+          _open(context, _Catalog(initialGenre: genre));
+        }
+
         final themes = tags.where((tag) => tag['is_genre'] != true);
         final publishers = rows(series['publishers']);
         String? date(String field) {
@@ -194,7 +157,11 @@ class _Details extends StatelessWidget {
                             extent.currentExtent > extent.minExtent + 8) {
                           return const SizedBox.shrink();
                         }
-                        return _titleText(context, item.title, maxLines: 1);
+                        return copyableMediaTitle(
+                          context,
+                          item.title,
+                          maxLines: 1,
+                        );
                       },
                     ),
                     actions: [
@@ -227,7 +194,7 @@ class _Details extends StatelessWidget {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                _titleText(
+                                copyableMediaTitle(
                                   context,
                                   item.title,
                                   style: AppTypography.display(
@@ -236,7 +203,7 @@ class _Details extends StatelessWidget {
                                   ),
                                 ),
                                 if (native != null && native != item.title)
-                                  _titleText(
+                                  copyableMediaTitle(
                                     context,
                                     native,
                                     maxLines: 2,
@@ -352,20 +319,23 @@ class _Details extends StatelessWidget {
                                                         (
                                                           (genre['name'] ?? '')
                                                               .toString(),
-                                                          null,
+                                                          () =>
+                                                              openGenre(genre),
                                                         ),
                                                     ])
                                                   : Wrap(
-                                                      spacing: 6,
-                                                      runSpacing: 6,
+                                                      spacing: 8,
+                                                      runSpacing: 8,
                                                       children: [
                                                         for (final genre
                                                             in genres)
                                                           ThadamOutlineChip(
                                                             label:
                                                                 genre['name'],
-                                                            compact: true,
-                                                            tint: colors.accent,
+                                                            onTap: () =>
+                                                                openGenre(
+                                                                  genre,
+                                                                ),
                                                           ),
                                                       ],
                                                     ),
@@ -466,11 +436,11 @@ class _Details extends StatelessWidget {
                                             ListTile(
                                               contentPadding: EdgeInsets.zero,
                                               title: Text(title['title']),
-                                              onTap: () => _copyTitle(
+                                              onTap: () => copyMediaTitle(
                                                 context,
                                                 title['title'],
                                               ),
-                                              onLongPress: () => _copyTitle(
+                                              onLongPress: () => copyMediaTitle(
                                                 context,
                                                 title['title'],
                                               ),

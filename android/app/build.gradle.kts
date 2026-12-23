@@ -4,7 +4,7 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
-val clientIdKeys = listOf("ANILIST_CLIENT_ID", "MANGABAKA_CLIENT_ID", "MAL_CLIENT_ID")
+val clientIdKeys = listOf("ANILIST_CLIENT_ID", "MANGABAKA_CLIENT_ID", "MAL_CLIENT_ID", "SIMKL_CLIENT_ID", "TMDB_API_KEY")
 val localEnv = rootProject.file("../.env").takeIf { it.isFile }?.readLines().orEmpty()
 val oauthClientIds = clientIdKeys.associateWith { key ->
     val value = providers.environmentVariable(key).orNull

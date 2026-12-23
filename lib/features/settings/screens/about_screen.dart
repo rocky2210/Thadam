@@ -14,10 +14,7 @@ class AboutScreen extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: colors.background,
         surfaceTintColor: Colors.transparent,
-        title: Text(
-          'About Thadam',
-          style: AppTypography.display(color: colors.text, fontSize: 20),
-        ),
+        title: const Text('About Thadam'),
       ),
       body: SafeArea(
         child: ListView(
@@ -54,12 +51,19 @@ class AboutScreen extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(32, 16, 32, 8),
               child: Text(
-                'Discover anime and manga, track your progress, and organize your lists with AniList, MyAnimeList or MangaBaka.',
+                'Track anime and manga with AniList, MyAnimeList and MangaBaka. Use Simkl to discover movies, TV series and anime, manage watchlists and track episodes across seasons.',
                 textAlign: TextAlign.center,
                 style: AppTypography.sans(
                   color: colors.textMuted,
                   fontSize: 14,
                 ),
+              ),
+            ),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(28, 16, 28, 12),
+              child: Text(
+                'Additional metadata from AniList, Cinemeta, TVmaze and TMDB. Streaming availability by JustWatch. This product uses the TMDB API but is not endorsed or certified by TMDB.',
+                textAlign: TextAlign.center,
               ),
             ),
           ],

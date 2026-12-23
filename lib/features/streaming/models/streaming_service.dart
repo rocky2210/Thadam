@@ -1,7 +1,13 @@
 class StreamingService {
-  const StreamingService({required this.name, this.iconUrl, this.colorHex});
+  const StreamingService({
+    required this.name,
+    this.iconUrl,
+    this.colorHex,
+    this.initials,
+  });
 
   final String name;
+  final String? initials;
   final String? iconUrl;
   final String? colorHex;
 

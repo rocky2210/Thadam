@@ -322,10 +322,7 @@ class _CustomListsScreenState extends State<CustomListsScreen>
       appBar: AppBar(
         backgroundColor: colors.background,
         surfaceTintColor: Colors.transparent,
-        title: Text(
-          'Custom Lists',
-          style: AppTypography.display(color: colors.text, fontSize: 20),
-        ),
+        title: const Text('Custom Lists'),
         actions: [
           IconButton(
             tooltip: _searchOpen ? 'Close search' : 'Search custom lists',

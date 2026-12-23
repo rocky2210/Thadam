@@ -47,7 +47,7 @@ class ProfileLayout extends StatelessWidget {
           'Profile',
           style: AppTypography.sans(
             color: colors.text,
-            fontSize: colors.minimal ? 21 : 26,
+            fontSize: AppTypography.pageTitleSize(colors.minimal),
           ),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,

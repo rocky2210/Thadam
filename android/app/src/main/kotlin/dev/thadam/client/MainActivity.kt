@@ -29,6 +29,8 @@ class MainActivity : FlutterActivity() {
                         result.success(mapOf(
                             "ANILIST_CLIENT_ID" to BuildConfig.ANILIST_CLIENT_ID,
                             "MANGABAKA_CLIENT_ID" to BuildConfig.MANGABAKA_CLIENT_ID,
+                            "TMDB_API_KEY" to BuildConfig.TMDB_API_KEY,
+                            "SIMKL_CLIENT_ID" to BuildConfig.SIMKL_CLIENT_ID,
                             "MAL_CLIENT_ID" to BuildConfig.MAL_CLIENT_ID,
                         ))
                     } else result.notImplemented()

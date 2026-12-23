@@ -154,6 +154,7 @@ const _cardStates = {
 class _Catalog extends StatefulWidget {
   final _LibraryStore? store, browseStore;
   final String? initialType;
+  final Json? initialGenre;
   final List<Json>? lists;
   final Future<void> Function()? reloadLists;
   bool get library => store != null;
@@ -161,6 +162,7 @@ class _Catalog extends StatefulWidget {
     this.store,
     this.browseStore,
     this.initialType,
+    this.initialGenre,
     this.lists,
     this.reloadLists,
   });
@@ -182,6 +184,7 @@ class _CatalogState extends State<_Catalog>
   String query = '';
   late String? type = widget.initialType;
   String? publication, sort;
+  late Json? genre = widget.initialGenre;
   @override
   void initState() {
     super.initState();
@@ -273,6 +276,7 @@ class _CatalogState extends State<_Catalog>
     focus.unfocus();
     String? format = type, status = publication, order = sort;
     bool onlyPrivate = privateOnly;
+    Json? selectedGenre = genre;
     showModalBottomSheet<void>(
       context: context,
       sheetAnimationStyle: context.thadamAnimationStyle,
@@ -309,6 +313,16 @@ class _CatalogState extends State<_Catalog>
                     onTap: () => update(() => onlyPrivate = !onlyPrivate),
                   ),
                 ]),
+              if (genre != null)
+                filterSection(context, 'Genre', [
+                  ThadamOutlineChip(
+                    label: genre!['name'],
+                    selected: selectedGenre != null,
+                    onTap: () => update(() {
+                      selectedGenre = selectedGenre == null ? genre : null;
+                    }),
+                  ),
+                ]),
               choices('Format', _formats, format, (v) => format = v),
               choices('Publication', _publication, status, (v) => status = v),
               choices(
@@ -321,11 +335,13 @@ class _CatalogState extends State<_Catalog>
             onReset: () => update(() {
               format = status = order = null;
               onlyPrivate = false;
+              selectedGenre = null;
             }),
             onApply: () {
               setState(() {
                 type = format;
                 publication = status;
+                genre = selectedGenre;
                 sort = order;
                 privateOnly = onlyPrivate;
               });
@@ -396,12 +412,13 @@ class _CatalogState extends State<_Catalog>
   Widget _browsePages(Map<int, String> statuses) => _Pages(
     statuses: statuses,
     top100: sort == 'top100',
-    key: ValueKey((query, type, publication, sort)),
+    key: ValueKey((query, type, publication, sort, genre?['id'])),
     path: '/v2/series/search',
     grid: grid,
     query: {
       if (query.isNotEmpty) 'q': query,
       if (type != null) 'type': type,
+      if (genre != null) 'tag': genre!['id'].toString(),
       if (publication != null) 'status': publication,
       'sort_by': browseSort == 'top100' ? 'score_desc' : browseSort,
       ..._ratings,
@@ -444,26 +461,36 @@ class _CatalogState extends State<_Catalog>
                 'My Lists',
                 style: AppTypography.display(
                   color: context.thadamColors.text,
-                  fontSize: 20,
+                  fontSize: AppTypography.pageTitleSize(
+                    context.thadamColors.minimal,
+                  ),
                 ),
               )
             : Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    library ? 'My Library' : 'Browse',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTypography.sans(
-                      color: context.thadamColors.text,
-                      fontSize: context.thadamColors.minimal ? 21 : 26,
-                    ),
-                  ),
+                  library
+                      ? const AccountPageTitle('My Library')
+                      : Text(
+                          'Browse',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.sans(
+                            color: context.thadamColors.text,
+                            fontSize: AppTypography.pageTitleSize(
+                              context.thadamColors.minimal,
+                            ),
+                          ),
+                        ),
                   const SizedBox(height: 3),
                   Text(
-                    counts == null
+                    !library
                         ? 'MangaBaka'
-                        : "${counts['ALL']} · MangaBaka",
+                        : counts != null
+                        ? "${counts['ALL']} titles"
+                        : mangaBaka.connected
+                        ? 'Loading…'
+                        : 'Not connected',
                     style: AppTypography.sans(
                       color: context.thadamColors.textMuted,
                       fontSize: 12,
@@ -507,6 +534,7 @@ class _CatalogState extends State<_Catalog>
                     privateOnly ||
                         type != null ||
                         publication != null ||
+                        genre != null ||
                         sort != null
                     ? context.thadamColors.accent
                     : null,
@@ -537,6 +565,18 @@ class _CatalogState extends State<_Catalog>
                           }
                         }),
                       ),
+                      if (genre != null) ...[
+                        const SizedBox(width: 10),
+                        Flexible(
+                          child: InputChip(
+                            label: Text(
+                              genre!['name'],
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            onDeleted: () => setState(() => genre = null),
+                          ),
+                        ),
+                      ],
                       if (privateOnly) ...[
                         const SizedBox(width: 10),
                         Flexible(
@@ -954,7 +994,6 @@ class _PagesState extends State<_Pages> {
       ),
     );
 
-    if (!widget.library) return results;
     final colors = context.thadamColors;
     final inset = context.bottomBarPadding;
     return Stack(
@@ -967,7 +1006,8 @@ class _PagesState extends State<_Pages> {
           child: ListenableBuilder(
             listenable: scroll,
             builder: (context, _) {
-              final visible = scroll.hasClients && scroll.offset > 240;
+              final visible =
+                  scroll.positions.length == 1 && scroll.offset > 240;
               return IgnorePointer(
                 ignoring: !visible,
                 child: AnimatedSlide(
@@ -982,8 +1022,8 @@ class _PagesState extends State<_Pages> {
                       onPressed: visible
                           ? () => AppMotion.backToTop(scroll)
                           : null,
-                      backgroundColor: colors.surface,
-                      foregroundColor: colors.accent,
+                      backgroundColor: colors.accent,
+                      foregroundColor: colors.surface,
                       child: const Icon(LucideIcons.arrow_up, size: 26),
                     ),
                   ),

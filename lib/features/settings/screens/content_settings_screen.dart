@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:thadam/core/theme/thadam_colors.dart';
-import 'package:thadam/core/theme/app_typography.dart';
 import 'package:thadam/core/settings/settings_manager.dart';
 import 'package:thadam/features/settings/widgets/settings_tile.dart';
 
@@ -20,10 +19,7 @@ class ContentSettingsScreen extends StatelessWidget {
           backgroundColor: colors.background,
           appBar: AppBar(
             backgroundColor: colors.background,
-            title: Text(
-              'CONTENT',
-              style: AppTypography.display(color: colors.text, fontSize: 18),
-            ),
+            title: const Text('CONTENT'),
           ),
           body: ListView(
             padding: const EdgeInsets.symmetric(vertical: 12),

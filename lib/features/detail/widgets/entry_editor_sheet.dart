@@ -78,21 +78,23 @@ class EntryEditorSheet extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
                   child: Row(
                     children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
-                        child: SizedBox(
-                          width: 40,
-                          height: 56,
-                          child: coverUrl.isEmpty
-                              ? ColoredBox(color: colors.surface)
-                              : ThadamMediaImage(
-                                  isAdult: isAdult,
-                                  imageUrl: coverUrl,
-                                  fit: BoxFit.cover,
-                                ),
+                      if (!colors.minimal) ...[
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: SizedBox(
+                            width: 40,
+                            height: 56,
+                            child: coverUrl.isEmpty
+                                ? ColoredBox(color: colors.surface)
+                                : ThadamMediaImage(
+                                    isAdult: isAdult,
+                                    imageUrl: coverUrl,
+                                    fit: BoxFit.cover,
+                                  ),
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 12),
+                        const SizedBox(width: 12),
+                      ],
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -102,8 +104,10 @@ class EntryEditorSheet extends StatelessWidget {
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: AppTypography.sans(
-                                color: colors.text,
-                                fontSize: 15,
+                                color: colors.minimal
+                                    ? colors.accent
+                                    : colors.text,
+                                fontSize: colors.minimal ? 18 : 15,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
@@ -138,12 +142,28 @@ class EntryEditorSheet extends StatelessWidget {
                 child: Row(
                   children: [
                     if (onDelete != null) ...[
-                      IconButton.outlined(
-                        tooltip: 'Remove list entry',
-                        color: colors.error,
-                        onPressed: saving ? null : onDelete,
-                        icon: const Icon(LucideIcons.trash, size: 20),
-                      ),
+                      if (colors.minimal)
+                        Expanded(
+                          child: OutlinedButton(
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: colors.error,
+                              side: BorderSide(color: colors.error),
+                              minimumSize: const Size(0, 46),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                            ),
+                            onPressed: saving ? null : onDelete,
+                            child: const Text('Remove'),
+                          ),
+                        )
+                      else
+                        IconButton.outlined(
+                          tooltip: 'Remove list entry',
+                          color: colors.error,
+                          onPressed: saving ? null : onDelete,
+                          icon: const Icon(LucideIcons.trash, size: 20),
+                        ),
                       const SizedBox(width: 12),
                     ],
                     Expanded(
@@ -155,7 +175,13 @@ class EntryEditorSheet extends StatelessWidget {
                         icon: saving
                             ? const ThadamSpinner(size: 16, strokeWidth: 2)
                             : const Icon(LucideIcons.check, size: 18),
-                        label: Text(!editing ? 'Save to list' : 'Save changes'),
+                        label: Text(
+                          colors.minimal
+                              ? 'Save'
+                              : !editing
+                              ? 'Save to list'
+                              : 'Save changes',
+                        ),
                       ),
                     ),
                   ],
@@ -177,6 +203,33 @@ Widget entryStatusButton(
   bool selected,
   VoidCallback onPressed,
 ) {
+  if (colors.minimal) {
+    return Semantics(
+      selected: selected,
+      child: OutlinedButton(
+        onPressed: onPressed,
+        style: OutlinedButton.styleFrom(
+          animationDuration: Duration.zero,
+          backgroundColor: Colors.transparent,
+          side: BorderSide(
+            color: selected ? colors.accent : colors.border,
+            width: selected ? 1.5 : 1,
+          ),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          foregroundColor: selected ? colors.accent : colors.text,
+          minimumSize: const Size(0, 46),
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+        ),
+        child: Text(
+          label,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontWeight: selected ? FontWeight.bold : FontWeight.normal,
+          ),
+        ),
+      ),
+    );
+  }
   return Semantics(
     selected: selected,
     child: OutlinedButton(
@@ -206,8 +259,38 @@ Widget entryStatusButton(
   );
 }
 
+Widget entryRatingPanel(BuildContext context, Widget child) {
+  final colors = context.thadamColors;
+  if (!colors.minimal) return entryPanel(context, child);
+  return Container(
+    margin: const EdgeInsets.only(bottom: 12),
+    padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+    decoration: BoxDecoration(
+      border: Border.all(color: colors.border),
+      borderRadius: BorderRadius.circular(8),
+    ),
+    child: child,
+  );
+}
+
+ShapeBorder? entryDateShape(BuildContext context) {
+  final colors = context.thadamColors;
+  return colors.minimal
+      ? RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(8),
+          side: BorderSide(color: colors.border),
+        )
+      : null;
+}
+
 Widget entryPanel(BuildContext context, Widget child) {
   final colors = context.thadamColors;
+  if (colors.minimal) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: child,
+    );
+  }
   return Container(
     padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
@@ -258,8 +341,11 @@ Widget entryProgress(
   final rounded = RoundedRectangleBorder(
     borderRadius: BorderRadius.circular(8),
   );
-  final stepStyle = buttonStyle(rounded, const Size(0, 42));
-  final unitStyle = buttonStyle(const CircleBorder(), const Size.square(46));
+  final stepStyle = buttonStyle(rounded, Size(0, colors.minimal ? 34 : 42));
+  final unitStyle = buttonStyle(
+    colors.minimal ? rounded : const CircleBorder(),
+    Size.square(colors.minimal ? 40 : 46),
+  );
 
   Widget stepButton(int step) => Expanded(
     child: OutlinedButton(
@@ -311,7 +397,7 @@ Widget entryProgress(
                       textAlign: TextAlign.center,
                       style: AppTypography.display(
                         color: colors.text,
-                        fontSize: 26,
+                        fontSize: colors.minimal ? 20 : 26,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -328,7 +414,7 @@ Widget entryProgress(
             unitButton(1, 'Increase progress', LucideIcons.plus),
           ],
         ),
-        if (knownTotal) ...[
+        if (knownTotal && !colors.minimal) ...[
           const SizedBox(height: 12),
           LinearProgressIndicator(
             minHeight: 4,

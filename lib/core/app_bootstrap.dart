@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:logging/logging.dart';
+import 'package:thadam/core/constants/oauth_client_ids.dart';
 import 'package:thadam/core/di/service_locator.dart';
 import 'package:thadam/core/logging/logging_service.dart';
 import 'package:thadam/core/settings/settings_manager.dart';
@@ -33,6 +34,7 @@ class AppBootstrap {
 
     // Logging
     LoggingService.init(Level.INFO);
+    await OAuthClientIds.init();
     final log = LoggingService.logger;
 
     // DI

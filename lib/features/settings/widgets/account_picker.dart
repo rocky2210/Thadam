@@ -63,6 +63,7 @@ Future<void> showAccountPicker(BuildContext context) async {
   final colors = context.thadamColors;
   final selection = await showModalBottomSheet<_Selection>(
     context: context,
+    sheetAnimationStyle: context.thadamAnimationStyle,
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: colors.background,

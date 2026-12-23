@@ -6,6 +6,7 @@ import 'package:app_links/app_links.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:thadam/core/constants/app_constants.dart';
+import 'package:thadam/core/constants/oauth_client_ids.dart';
 import 'package:thadam/core/logging/logging_service.dart';
 import 'package:thadam/core/settings/settings_manager.dart';
 import 'package:thadam/features/auth/models/stored_account.dart';
@@ -200,7 +201,7 @@ class AuthService extends ChangeNotifier {
       return _authCompleter!.future;
     }
 
-    final clientId = AppConstants.anilistClientId.trim();
+    final clientId = OAuthClientIds.aniList.trim();
     if (clientId.isEmpty || clientId == 'YOUR_ANILIST_CLIENT_ID') {
       _log.warning('AniList client_id not configured');
       return const AuthNeedsCredentials();

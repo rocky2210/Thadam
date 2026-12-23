@@ -1,5 +1,7 @@
 import 'package:thadam/features/streaming/widgets/streaming_service_badges.dart';
 import 'package:flutter/material.dart';
+import 'package:thadam/core/settings/settings_manager.dart';
+import 'package:thadam/core/settings/settings_enums.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:thadam/core/theme/thadam_colors.dart';
 import 'package:thadam/core/theme/app_typography.dart';
@@ -9,6 +11,7 @@ import 'package:thadam/features/home/models/home_models.dart';
 
 class BrowseMediaCard extends StatelessWidget {
   final MediaItem item;
+  final bool browse;
   final VoidCallback? onTap;
   final String? listStatus;
   final String? countLabel;
@@ -16,6 +19,7 @@ class BrowseMediaCard extends StatelessWidget {
   const BrowseMediaCard({
     super.key,
     required this.item,
+    this.browse = false,
     this.onTap,
     this.listStatus,
     this.countLabel,
@@ -23,6 +27,13 @@ class BrowseMediaCard extends StatelessWidget {
 
   static double titleHeight(BuildContext context) =>
       MediaQuery.textScalerOf(context).scale(12) * 2.6;
+  static bool _coverOnly(BuildContext context) =>
+      context.thadamColors.minimal &&
+      SettingsManager().resolvedBrowseListStyle == AppListStyle.coverOnlyGrid;
+
+  static double captionExtent(BuildContext context) =>
+      _coverOnly(context) ? 0 : titleGap + titleHeight(context);
+
   static const posterRatio = .66;
   static const titleGap = 6.0;
 
@@ -38,15 +49,22 @@ class BrowseMediaCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.thadamColors;
+    final settings = SettingsManager();
+    final showScore =
+        !colors.minimal || (browse && settings.minimalBrowseScores);
+    final showStatus =
+        !colors.minimal || (browse && settings.minimalBrowseStatus);
     final status = listStatus ?? item.userStatus;
+    final libraryStatus =
+        listStatus != null || (colors.minimal && browse && showStatus);
     final isManga = item.type == 'MANGA';
     final statusBadge = switch (status) {
       'COMPLETED' => (LucideIcons.circle_check, 'Completed'),
       'PLANNING' => (LucideIcons.clock, 'Planning'),
       'CURRENT' => (LucideIcons.play, isManga ? 'Reading' : 'Watching'),
-      'PAUSED' when listStatus != null => (LucideIcons.pause, 'On hold'),
-      'DROPPED' when listStatus != null => (LucideIcons.x, 'Dropped'),
-      'REPEATING' when listStatus != null => (
+      'PAUSED' when libraryStatus => (LucideIcons.pause, 'On hold'),
+      'DROPPED' when libraryStatus => (LucideIcons.x, 'Dropped'),
+      'REPEATING' when libraryStatus => (
         LucideIcons.repeat_2,
         isManga ? 'Rereading' : 'Rewatching',
       ),
@@ -66,7 +84,7 @@ class BrowseMediaCard extends StatelessWidget {
         children: [
           Expanded(
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(colors.minimal ? 7 : 12),
               child: Stack(
                 fit: StackFit.expand,
                 children: [
@@ -94,7 +112,7 @@ class BrowseMediaCard extends StatelessWidget {
                       );
                     },
                   ),
-                  if (statusBadge != null)
+                  if (showStatus && statusBadge != null)
                     Positioned(
                       top: 7,
                       left: 7,
@@ -105,9 +123,10 @@ class BrowseMediaCard extends StatelessWidget {
                         ),
                       ),
                     ),
-                  if (score != null && score > 0)
+                  if (showScore && score != null && score > 0)
                     Positioned(
-                      top: 7,
+                      top: colors.minimal ? null : 7,
+                      bottom: colors.minimal ? 5 : null,
                       right: 7,
                       child: _badge(
                         Row(
@@ -131,7 +150,7 @@ class BrowseMediaCard extends StatelessWidget {
                         ),
                       ),
                     ),
-                  if (item.streamingServices.isNotEmpty)
+                  if (!colors.minimal && item.streamingServices.isNotEmpty)
                     Positioned(
                       right: 7,
                       bottom: 7,
@@ -139,7 +158,7 @@ class BrowseMediaCard extends StatelessWidget {
                         services: item.streamingServices,
                       ),
                     ),
-                  if (bottomLabel != null)
+                  if (!colors.minimal && bottomLabel != null)
                     Positioned(
                       bottom: 7,
                       left: 7,
@@ -160,21 +179,23 @@ class BrowseMediaCard extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: titleGap),
-          SizedBox(
-            height: titleHeight(context),
-            child: Text(
-              item.title,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: AppTypography.sans(
-                color: colors.text,
-                fontSize: 12,
-                height: 1.3,
-                fontWeight: FontWeight.w500,
+          if (!browse || !_coverOnly(context)) ...[
+            const SizedBox(height: titleGap),
+            SizedBox(
+              height: titleHeight(context),
+              child: Text(
+                item.title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.sans(
+                  color: colors.text,
+                  fontSize: 12,
+                  height: 1.3,
+                  fontWeight: FontWeight.w500,
+                ),
               ),
             ),
-          ),
+          ],
         ],
       ),
     );

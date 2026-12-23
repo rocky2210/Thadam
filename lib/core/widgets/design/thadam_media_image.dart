@@ -14,11 +14,18 @@ class ThadamMediaImage extends CachedNetworkImage {
     super.height,
     super.fit,
     super.memCacheWidth,
-    super.fadeInDuration,
-    super.fadeOutDuration,
+    Duration fadeInDuration = const Duration(milliseconds: 500),
+    Duration fadeOutDuration = const Duration(milliseconds: 1000),
     super.placeholder,
     super.errorWidget,
-  });
+  }) : super(
+         fadeInDuration: SettingsManager().minimalDesign
+             ? Duration.zero
+             : fadeInDuration,
+         fadeOutDuration: SettingsManager().minimalDesign
+             ? Duration.zero
+             : fadeOutDuration,
+       );
 
   final bool? isAdult;
 

@@ -39,13 +39,16 @@ class ProfileLayout extends StatelessWidget {
     return Scaffold(
       backgroundColor: colors.background,
       appBar: AppBar(
-        backgroundColor: colors.background,
+        backgroundColor: colors.minimal ? colors.surface : colors.background,
         elevation: 0,
-        toolbarHeight: 76,
+        toolbarHeight: colors.minimal ? 56 : 76,
         titleSpacing: 16,
         title: Text(
           'Profile',
-          style: AppTypography.sans(color: colors.text, fontSize: 26),
+          style: AppTypography.sans(
+            color: colors.text,
+            fontSize: colors.minimal ? 21 : 26,
+          ),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
@@ -82,7 +85,11 @@ class ProfileLayout extends StatelessWidget {
           ),
           physics: const AlwaysScrollableScrollPhysics(),
           children: [
-            if (loading) const LinearProgressIndicator(),
+            if (loading)
+              if (colors.minimal)
+                const Center(child: Text('Loading profile…'))
+              else
+                const LinearProgressIndicator(),
 
             if (!connected) _buildGuestBanner(context, colors, provider),
             ...children,
@@ -180,7 +187,9 @@ class ProfileIdentity extends StatelessWidget {
     final colors = context.thadamColors;
     return Column(
       children: [
-        if (banner != null)
+        if (banner != null && colors.minimal)
+          Padding(padding: const EdgeInsets.only(bottom: 12), child: banner)
+        else if (banner != null)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
             child: ClipRRect(
@@ -191,12 +200,16 @@ class ProfileIdentity extends StatelessWidget {
         // User card
         Container(
           margin: const EdgeInsets.symmetric(horizontal: 16),
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            color: colors.surface,
-            borderRadius: BorderRadius.circular(AppConstants.cardRadius),
-            border: Border.all(color: colors.border, width: 0.5),
-          ),
+          padding: colors.minimal
+              ? const EdgeInsets.symmetric(vertical: 6)
+              : const EdgeInsets.all(20),
+          decoration: colors.minimal
+              ? null
+              : BoxDecoration(
+                  color: colors.surface,
+                  borderRadius: BorderRadius.circular(AppConstants.cardRadius),
+                  border: Border.all(color: colors.border, width: 0.5),
+                ),
           child: Row(
             children: [
               ClipRRect(
@@ -204,8 +217,14 @@ class ProfileIdentity extends StatelessWidget {
                 child: (avatarUrl != null && avatarUrl!.isNotEmpty)
                     ? CachedNetworkImage(
                         imageUrl: avatarUrl!,
-                        width: 64,
-                        height: 64,
+                        fadeInDuration: colors.minimal
+                            ? Duration.zero
+                            : const Duration(milliseconds: 500),
+                        fadeOutDuration: colors.minimal
+                            ? Duration.zero
+                            : const Duration(milliseconds: 1000),
+                        width: colors.minimal ? 54 : 64,
+                        height: colors.minimal ? 54 : 64,
                         fit: BoxFit.cover,
                         errorWidget: (_, _, _) =>
                             _avatarPlaceholder(colors, name),
@@ -233,38 +252,47 @@ class ProfileIdentity extends StatelessWidget {
                           fontSize: 12,
                         ),
                       ),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 4,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: colors.accent.withValues(alpha: 0.2),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text(
-                            provider.toUpperCase(),
-                            style: AppTypography.display(
-                              color: colors.accent,
-                              fontSize: 10,
+                    if (colors.minimal)
+                      Text(
+                        '$provider · Connected',
+                        style: AppTypography.sans(
+                          color: colors.textMuted,
+                          fontSize: 13,
+                        ),
+                      )
+                    else
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: colors.accent.withValues(alpha: 0.2),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              provider.toUpperCase(),
+                              style: AppTypography.display(
+                                color: colors.accent,
+                                fontSize: 10,
+                              ),
                             ),
                           ),
-                        ),
 
-                        Text(
-                          'Connected',
-                          style: AppTypography.sans(
-                            color: colors.textMuted,
-                            fontSize: 12,
+                          Text(
+                            'Connected',
+                            style: AppTypography.sans(
+                              color: colors.textMuted,
+                              fontSize: 12,
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
+                        ],
+                      ),
                   ],
                 ),
               ),
@@ -277,8 +305,8 @@ class ProfileIdentity extends StatelessWidget {
 
   Widget _avatarPlaceholder(ThadamColors colors, String name) {
     return Container(
-      width: 64,
-      height: 64,
+      width: colors.minimal ? 54 : 64,
+      height: colors.minimal ? 54 : 64,
       color: colors.accent.withValues(alpha: 0.2),
       alignment: Alignment.center,
       child: Text(

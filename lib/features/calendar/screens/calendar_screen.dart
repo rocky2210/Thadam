@@ -275,7 +275,12 @@ class _CalendarScreenState extends State<CalendarScreen> {
         )
         .toList();
     final tracked = matching.where((item) => _statusOf(item) != null).toList();
-    final releases = _myShowsOnly ? tracked : matching;
+    final allReleases = _myShowsOnly ? tracked : matching;
+    final releases = _myShowsOnly
+        ? tracked
+        : colors.minimal
+        ? matching.where((item) => _statusOf(item) == null).toList()
+        : matching;
 
     return Scaffold(
       backgroundColor: colors.background,
@@ -288,16 +293,21 @@ class _CalendarScreenState extends State<CalendarScreen> {
             SliverAppBar(
               pinned: true,
               automaticallyImplyLeading: false,
-              toolbarHeight: 76,
+              toolbarHeight: colors.minimal ? 64 : 76,
               titleSpacing: 16,
-              backgroundColor: colors.background,
+              backgroundColor: colors.minimal
+                  ? colors.surface
+                  : colors.background,
               surfaceTintColor: Colors.transparent,
               title: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     'Calendar',
-                    style: AppTypography.sans(color: colors.text, fontSize: 26),
+                    style: AppTypography.sans(
+                      color: colors.text,
+                      fontSize: colors.minimal ? 21 : 26,
+                    ),
                   ),
                   const SizedBox(height: 3),
                   Text(
@@ -323,9 +333,9 @@ class _CalendarScreenState extends State<CalendarScreen> {
                 IconButton(
                   tooltip: 'Share releases',
                   icon: const Icon(LucideIcons.share_2),
-                  onPressed: releases.isEmpty
+                  onPressed: allReleases.isEmpty
                       ? null
-                      : () => _shareSchedule(releases),
+                      : () => _shareSchedule(allReleases),
                 ),
                 const SizedBox(width: 5),
               ],
@@ -369,7 +379,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                     ),
                   ),
                 ),
-              if (releases.isEmpty && !_failed)
+              if (allReleases.isEmpty && !_failed)
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: const EdgeInsets.all(32),
@@ -391,13 +401,26 @@ class _CalendarScreenState extends State<CalendarScreen> {
                 SliverToBoxAdapter(
                   child: _sectionHeader(colors, 'My Shows', tracked.length),
                 ),
-                SliverToBoxAdapter(child: _myShowsRail(tracked)),
+                if (colors.minimal)
+                  SliverList.builder(
+                    itemCount: tracked.length,
+                    itemBuilder: (context, index) => Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: _releaseCard(tracked[index]),
+                    ),
+                  )
+                else
+                  SliverToBoxAdapter(child: _myShowsRail(tracked)),
               ],
               if (releases.isNotEmpty) ...[
                 SliverToBoxAdapter(
                   child: _sectionHeader(
                     colors,
-                    _myShowsOnly ? 'My Shows' : 'All releases',
+                    _myShowsOnly
+                        ? 'My Shows'
+                        : colors.minimal && tracked.isNotEmpty
+                        ? 'Other releases'
+                        : 'All releases',
                     releases.length,
                   ),
                 ),
@@ -431,7 +454,9 @@ class _CalendarScreenState extends State<CalendarScreen> {
       25.0,
     );
     return SizedBox(
-      height: 88 + height,
+      height: colors.minimal
+          ? 46 + MediaQuery.textScalerOf(context).scale(40)
+          : 88 + height,
       child: ListView.separated(
         key: ValueKey(_railAnchor),
         padding: const EdgeInsets.fromLTRB(16, 7, 16, 8),
@@ -442,6 +467,15 @@ class _CalendarScreenState extends State<CalendarScreen> {
           final date = _offsetDay(_railAnchor, index - 3);
           final selected = DateUtils.isSameDay(date, _selectedDate);
           final count = counts[date];
+          if (colors.minimal) {
+            return MinimalCalendarDay(
+              date: date,
+              selected: selected,
+              count: count,
+              onTap: () =>
+                  _selectDate(date, moveRail: index == 0 || index == 8),
+            );
+          }
           final foreground = selected ? colors.onAccent : colors.text;
           final localizations = MaterialLocalizations.of(context);
           return Semantics(

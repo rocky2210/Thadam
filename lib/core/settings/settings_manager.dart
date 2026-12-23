@@ -35,6 +35,15 @@ class SettingsManager extends ChangeNotifier {
   );
   final _darkThemeId = StringSetting(SettingsKeys.darkThemeId, 'default');
   final _lightThemeId = StringSetting(SettingsKeys.lightThemeId, 'default');
+  final _minimalBrowseScores = BoolSetting(
+    SettingsKeys.minimalBrowseScores,
+    false,
+  );
+  final _minimalBrowseStatus = BoolSetting(
+    SettingsKeys.minimalBrowseStatus,
+    false,
+  );
+  final _minimalDesign = BoolSetting(SettingsKeys.minimalDesign, false);
   final _accentOverride = IntSetting(SettingsKeys.accentOverride, 0);
   final _displayFontFamily = StringSetting(
     SettingsKeys.displayFontFamily,
@@ -110,6 +119,9 @@ class SettingsManager extends ChangeNotifier {
     _themeMode,
     _darkThemeId,
     _lightThemeId,
+    _minimalDesign,
+    _minimalBrowseScores,
+    _minimalBrowseStatus,
     _accentOverride,
     _displayFontFamily,
     _bodyFontFamily,
@@ -160,6 +172,16 @@ class SettingsManager extends ChangeNotifier {
 
   String get lightThemeId => _lightThemeId.value;
   Future<void> setLightThemeId(String id) => _apply(_lightThemeId, id);
+
+  bool get minimalBrowseScores => _minimalBrowseScores.value;
+  bool get minimalBrowseStatus => _minimalBrowseStatus.value;
+  Future<void> setMinimalBrowseScores(bool value) =>
+      _apply(_minimalBrowseScores, value);
+  Future<void> setMinimalBrowseStatus(bool value) =>
+      _apply(_minimalBrowseStatus, value);
+
+  bool get minimalDesign => _minimalDesign.value;
+  Future<void> setMinimalDesign(bool value) => _apply(_minimalDesign, value);
 
   int get accentOverride => _accentOverride.value;
   Future<void> setAccentOverride(int argb) => _apply(_accentOverride, argb);
@@ -275,6 +297,9 @@ class SettingsManager extends ChangeNotifier {
 
   bool get autoSuggestSearch => _autoSuggestSearch.value;
   Future<void> setAutoSuggestSearch(bool v) => _apply(_autoSuggestSearch, v);
+
+  bool get floatingNavigation =>
+      !minimalDesign && navBarStyle == NavBarStyle.floating;
 
   NavBarStyle get navBarStyle => _layout.navBarStyle.value;
   Future<void> setNavBarStyle(NavBarStyle v) => _apply(_layout.navBarStyle, v);

@@ -11,6 +11,7 @@ import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:thadam/core/theme/thadam_colors.dart';
 import 'package:thadam/core/theme/app_typography.dart';
 import 'package:thadam/core/constants/app_constants.dart';
+import 'package:thadam/core/settings/settings_enums.dart' show AppListStyleExtension;
 import 'package:thadam/core/settings/settings_manager.dart';
 import 'package:thadam/core/di/service_locator.dart';
 import 'package:thadam/core/network/anilist_client.dart';
@@ -50,7 +51,19 @@ class _BrowseScreenState extends State<BrowseScreen> {
   String? _error;
   Timer? _debounce;
   Timer? _rateLimitTimer;
-  bool _gridView = true;
+  bool _normalGrid = true;
+  bool? _minimalGrid;
+  bool get _gridView => SettingsManager().minimalDesign
+      ? _minimalGrid ?? SettingsManager().resolvedBrowseListStyle.isGrid
+      : _normalGrid;
+  set _gridView(bool value) {
+    if (SettingsManager().minimalDesign) {
+      _minimalGrid = value;
+    } else {
+      _normalGrid = value;
+    }
+  }
+
   bool _top100 = false;
 
   @override
@@ -66,7 +79,10 @@ class _BrowseScreenState extends State<BrowseScreen> {
 
   void _onContentSettingsChanged() {
     final showAdult = SettingsManager().showAdultContent;
-    if (_filter.isAdult == showAdult) return;
+    if (_filter.isAdult == showAdult) {
+      if (SettingsManager().minimalDesign) setState(() {});
+      return;
+    }
     _fetchPage(page: 1);
   }
 
@@ -243,6 +259,7 @@ class _BrowseScreenState extends State<BrowseScreen> {
     _searchFocusNode.unfocus();
     showModalBottomSheet<void>(
       context: context,
+      sheetAnimationStyle: context.thadamAnimationStyle,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       useSafeArea: true,
@@ -300,14 +317,17 @@ class _BrowseScreenState extends State<BrowseScreen> {
             floating: true,
             backgroundColor: colors.background,
             elevation: 0,
-            toolbarHeight: 76,
+            toolbarHeight: colors.minimal ? 64 : 76,
             titleSpacing: 16,
             title: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   'Browse',
-                  style: AppTypography.sans(color: colors.text, fontSize: 26),
+                  style: AppTypography.sans(
+                    color: colors.text,
+                    fontSize: colors.minimal ? 21 : 26,
+                  ),
                 ),
                 const SizedBox(height: 3),
                 Text(
@@ -466,8 +486,12 @@ class _BrowseScreenState extends State<BrowseScreen> {
       return InputChip(
         label: Text(text),
         labelStyle: TextStyle(color: foreground),
-        backgroundColor: colors.selectedControlFill(accent),
-        side: BorderSide(color: accent.withValues(alpha: .55)),
+        backgroundColor: colors.minimal
+            ? Colors.transparent
+            : colors.selectedControlFill(accent),
+        side: BorderSide(
+          color: colors.minimal ? colors.accent : accent.withValues(alpha: .55),
+        ),
         deleteIconColor: foreground,
         onDeleted: () {
           setState(clear);
@@ -553,6 +577,7 @@ class _BrowseScreenState extends State<BrowseScreen> {
       icon: icon,
       label: label,
       selected: selected,
+      category: true,
       vibrant: true,
       onTap: () {
         setState(() {
@@ -593,13 +618,13 @@ class _BrowseScreenState extends State<BrowseScreen> {
                   mainAxisSpacing: 16,
                   mainAxisExtent:
                       cardWidth / BrowseMediaCard.posterRatio +
-                      BrowseMediaCard.titleGap +
-                      BrowseMediaCard.titleHeight(context),
+                      BrowseMediaCard.captionExtent(context),
                 ),
                 itemCount: _items.length,
                 itemBuilder: (context, index) {
                   final item = _items[index];
                   return BrowseMediaCard(
+                    browse: true,
                     key: ValueKey(item.id),
                     item: item,
                     onTap: () => _openMedia(item),
@@ -626,6 +651,7 @@ class _BrowseScreenState extends State<BrowseScreen> {
             itemBuilder: (context, index) {
               final item = _items[index];
               return BrowseListRow(
+                browse: true,
                 key: ValueKey(item.id),
                 item: item,
                 onTap: () => _openMedia(item),

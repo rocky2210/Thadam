@@ -27,11 +27,15 @@ class SettingsGroup extends StatelessWidget {
         Padding(
           padding: EdgeInsets.symmetric(horizontal: inset),
           child: Material(
-            color: colors.surface,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppConstants.denseRadius),
-              side: BorderSide(color: colors.border),
-            ),
+            color: colors.minimal ? Colors.transparent : colors.surface,
+            shape: colors.minimal
+                ? const RoundedRectangleBorder()
+                : RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(
+                      AppConstants.denseRadius,
+                    ),
+                    side: BorderSide(color: colors.border),
+                  ),
             clipBehavior: Clip.antiAlias,
             child: _SettingsGroupScope(
               child: Column(
@@ -95,8 +99,10 @@ class SettingsTile extends StatelessWidget {
         margin: grouped
             ? EdgeInsets.zero
             : const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-        padding: const EdgeInsets.all(14),
-        decoration: grouped
+        padding: colors.minimal
+            ? const EdgeInsets.symmetric(horizontal: 4, vertical: 12)
+            : const EdgeInsets.all(14),
+        decoration: grouped || colors.minimal
             ? null
             : BoxDecoration(
                 color: colors.surface,
@@ -113,14 +119,16 @@ class SettingsTile extends StatelessWidget {
               const SizedBox(width: 14),
             ] else if (icon != null) ...[
               Container(
-                width: 38,
+                width: colors.minimal ? 24 : 38,
                 height: 38,
-                decoration: BoxDecoration(
-                  color: grouped
-                      ? colors.surfaceRaised
-                      : colors.accent.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(10),
-                ),
+                decoration: colors.minimal
+                    ? null
+                    : BoxDecoration(
+                        color: grouped
+                            ? colors.surfaceRaised
+                            : colors.accent.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
                 child: Icon(
                   icon,
                   size: 17,
@@ -209,8 +217,18 @@ class SettingsSectionHeader extends StatelessWidget {
     return Padding(
       padding: EdgeInsets.fromLTRB(inset, 20, inset, 8),
       child: Text(
-        title.toUpperCase(),
-        style: AppTypography.monoLabel(color: colors.accent, fontSize: 11),
+        colors.minimal
+            ? (title.isNotEmpty && title == title.toUpperCase()
+                  ? title[0] + title.substring(1).toLowerCase()
+                  : title)
+            : title.toUpperCase(),
+        style: colors.minimal
+            ? AppTypography.sans(
+                color: colors.text,
+                fontWeight: FontWeight.w600,
+                fontSize: 16,
+              )
+            : AppTypography.monoLabel(color: colors.accent, fontSize: 11),
       ),
     );
   }

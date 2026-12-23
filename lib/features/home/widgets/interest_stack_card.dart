@@ -50,12 +50,14 @@ class StackSummaryCard extends StatelessWidget {
     final colors = context.thadamColors;
     final theme = Theme.of(context).textTheme;
     return Card(
-      color: colors.surface,
+      color: colors.minimal ? Colors.transparent : colors.surface,
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
-        side: BorderSide(color: colors.border),
+        side: colors.minimal
+            ? BorderSide.none
+            : BorderSide(color: colors.border),
       ),
       child: InkWell(
         onTap: onTap,

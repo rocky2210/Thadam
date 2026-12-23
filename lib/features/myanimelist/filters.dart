@@ -32,6 +32,7 @@ Future<_Choices?> _filters(
   final now = DateTime.now();
   return showModalBottomSheet<_Choices>(
     context: context,
+    sheetAnimationStyle: context.thadamAnimationStyle,
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: Colors.transparent,

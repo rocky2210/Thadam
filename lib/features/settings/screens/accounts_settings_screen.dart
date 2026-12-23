@@ -310,6 +310,7 @@ class _AccountsSettingsScreenState extends State<AccountsSettingsScreen> {
     final colors = context.thadamColors;
     showModalBottomSheet(
       context: context,
+      sheetAnimationStyle: context.thadamAnimationStyle,
       backgroundColor: colors.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
@@ -366,6 +367,7 @@ class _AccountsSettingsScreenState extends State<AccountsSettingsScreen> {
     final colors = context.thadamColors;
     showDialog(
       context: context,
+      animationStyle: context.thadamAnimationStyle,
       builder: (ctx) => AlertDialog(
         backgroundColor: colors.surface,
         title: const Text('Remove Account?'),
@@ -393,6 +395,7 @@ class _AccountsSettingsScreenState extends State<AccountsSettingsScreen> {
   void _showConnectOptions(AppServiceProvider provider) {
     showModalBottomSheet(
       context: context,
+      sheetAnimationStyle: context.thadamAnimationStyle,
       backgroundColor: context.thadamColors.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
@@ -482,6 +485,7 @@ class _AccountsSettingsScreenState extends State<AccountsSettingsScreen> {
 
     showDialog(
       context: context,
+      animationStyle: context.thadamAnimationStyle,
       builder: (ctx) => AlertDialog(
         backgroundColor: colors.surface,
         title: Text(

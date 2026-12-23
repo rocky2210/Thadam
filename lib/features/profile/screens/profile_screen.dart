@@ -117,13 +117,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ? null
               : CachedNetworkImage(
                   imageUrl: account.bannerUrl!,
+                  fadeInDuration: colors.minimal
+                      ? Duration.zero
+                      : const Duration(milliseconds: 500),
+                  fadeOutDuration: colors.minimal
+                      ? Duration.zero
+                      : const Duration(milliseconds: 1000),
                   height: 130,
                   width: double.infinity,
                   fit: BoxFit.cover,
                   errorWidget: (_, _, _) => const SizedBox.shrink(),
                 ),
         ),
-        const SizedBox(height: 16),
+        SizedBox(height: colors.minimal ? 8 : 16),
         if (_profile == null && !_loading)
           TextButton.icon(
             onPressed: _loadUser,
@@ -132,7 +138,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
         if (_profile?.about?.isNotEmpty == true) ProfileBio(_profile!.about!),
         const _ProfileShortcuts(),
-        const SizedBox(height: 16),
+        SizedBox(height: colors.minimal ? 8 : 16),
         if (_profile case final profile? when profile.id == account.id)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),

@@ -45,6 +45,9 @@ class _Details extends StatelessWidget {
         }
 
         return DefaultTabController(
+          animationDuration: context.thadamColors.minimal
+              ? Duration.zero
+              : kTabScrollDuration,
           length: tabs.length,
           child: Column(
             children: [
@@ -198,7 +201,12 @@ class _Details extends StatelessWidget {
                               padding: _padding,
                               children: [
                                 if (genres.isNotEmpty)
-                                  Wrap(
+                                  if (colors.minimal)
+                                    detailGenres(colors, [
+                                      for (final g in genres)
+                                        ((g['name'] ?? '').toString(), null),
+                                    ])
+                                  else Wrap(
                                     spacing: 6,
                                     runSpacing: 6,
                                     children: [
@@ -440,6 +448,7 @@ Future<void> _edit(
 }) async {
   final updated = await showModalBottomSheet<int>(
     context: context,
+    sheetAnimationStyle: context.thadamAnimationStyle,
     isScrollControlled: true,
     useSafeArea: true,
     enableDrag: false,
@@ -519,6 +528,7 @@ class _EditorState extends State<_Editor> {
     if (remove) {
       final ok = await showDialog<bool>(
         context: context,
+        animationStyle: context.thadamAnimationStyle,
         builder: (ctx) => AlertDialog(
           title: const Text('Remove from MyAnimeList?'),
           content: Text(widget.item.title),
@@ -670,7 +680,7 @@ class _EditorState extends State<_Editor> {
             ),
           ],
           _heading(context, 'Your rating'),
-          entryPanel(
+          entryRatingPanel(
             context,
             Column(
               children: [
@@ -697,7 +707,9 @@ class _EditorState extends State<_Editor> {
             ),
           ),
           const SizedBox(height: 12),
+          if (colors.minimal) Divider(color: colors.border, height: 24),
           ExpansionTile(
+            expansionAnimationStyle: context.thadamAnimationStyle,
             tilePadding: EdgeInsets.zero,
             title: Text(
               'Details & history',

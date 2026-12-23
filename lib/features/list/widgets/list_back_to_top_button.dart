@@ -20,10 +20,10 @@ class ListBackToTopButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.thadamColors;
     return AnimatedSlide(
-      duration: AppMotion.fast,
+      duration: AppMotion.duration(AppMotion.fast),
       offset: visible ? Offset.zero : const Offset(0, 1.6),
       child: AnimatedOpacity(
-        duration: AppMotion.fast,
+        duration: AppMotion.duration(AppMotion.fast),
         opacity: visible ? 1 : 0,
         child: Padding(
           padding: EdgeInsets.only(

@@ -236,10 +236,12 @@ class _ProfileFavoritesSectionState extends State<ProfileFavoritesSection>
     final caption = Text(name, maxLines: 2, overflow: TextOverflow.ellipsis);
     final image = favorite.image;
     return Material(
-      color: studios ? colors.surface : Colors.transparent,
+      color: studios && !colors.minimal ? colors.surface : Colors.transparent,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: studios ? BorderSide(color: colors.border) : BorderSide.none,
+        side: studios && !colors.minimal
+            ? BorderSide(color: colors.border)
+            : BorderSide.none,
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(

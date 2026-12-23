@@ -1,3 +1,4 @@
+import 'package:thadam/core/motion/app_motion.dart';
 import 'package:thadam/features/detail/widgets/statistics_panels.dart';
 import 'package:thadam/features/detail/widgets/detail_header.dart';
 import 'dart:async';
@@ -220,7 +221,10 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
       _entryViewerId = _observedViewerId;
     }
     getIt<AuthService>().addListener(_onViewerChanged);
-    _detailTabController = TabController(length: _tabs.length, vsync: this);
+    _detailTabController = ThadamTabController(
+      length: _tabs.length,
+      vsync: this,
+    );
     _detailTabController.addListener(_onTabChanged);
     _fetchDetails();
   }
@@ -361,7 +365,7 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
         .toInt();
     final oldController = _detailTabController;
     oldController.removeListener(_onTabChanged);
-    _detailTabController = TabController(
+    _detailTabController = ThadamTabController(
       length: _tabs.length,
       vsync: this,
       initialIndex: selected,
@@ -460,6 +464,7 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
 
     showModalBottomSheet<void>(
       context: context,
+      sheetAnimationStyle: context.thadamAnimationStyle,
       isScrollControlled: true,
       enableDrag: false,
       constraints: BoxConstraints(
@@ -1133,6 +1138,20 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
         (m['description'] as String?)?.replaceAll(RegExp(r'<[^>]*>'), '') ??
         'No description available.';
     final genres = (m['genres'] as List?)?.whereType<String>().toList() ?? [];
+    void openGenre(String genre) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => BrowseScreen(
+            initialFilter: BrowseFilter(
+              type: _isAnime ? 'ANIME' : 'MANGA',
+              genres: [genre],
+            ),
+          ),
+        ),
+      );
+    }
+
     final ranks = {
       for (final tag
           in (m['tags'] as List? ?? []).whereType<Map<String, dynamic>>())
@@ -1157,27 +1176,21 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
         SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
-            child: Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final genre in genres)
-                  ThadamOutlineChip(
-                    label: genre,
-                    onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => BrowseScreen(
-                          initialFilter: BrowseFilter(
-                            type: _isAnime ? 'ANIME' : 'MANGA',
-                            genres: [genre],
-                          ),
+            child: colors.minimal
+                ? detailGenres(colors, [
+                    for (final genre in genres) (genre, () => openGenre(genre)),
+                  ])
+                : Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final genre in genres)
+                        ThadamOutlineChip(
+                          label: genre,
+                          onTap: () => openGenre(genre),
                         ),
-                      ),
-                    ),
+                    ],
                   ),
-              ],
-            ),
           ),
         ),
       SliverToBoxAdapter(
@@ -1246,10 +1259,13 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 18),
           child: Card(
             margin: EdgeInsets.zero,
-            color: colors.surface,
+            color: colors.minimal ? Colors.transparent : colors.surface,
+            elevation: colors.minimal ? 0 : null,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(14),
-              side: BorderSide(color: colors.border),
+              side: colors.minimal
+                  ? BorderSide.none
+                  : BorderSide(color: colors.border),
             ),
             child: ListTile(
               leading: Icon(LucideIcons.message_square, color: colors.accent),
@@ -1511,6 +1527,38 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
             style: AppTypography.display(color: colors.text, fontSize: 18),
           ),
           const SizedBox(height: 12),
+          if (colors.minimal) ...[
+          Divider(color: colors.border, height: 1, thickness: .5),
+          for (final (label, value) in fields)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 7),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Text(
+                      label,
+                      style: AppTypography.sans(
+                        color: colors.textMuted,
+                        fontSize: 14,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      value,
+                      textAlign: TextAlign.end,
+                      style: AppTypography.sans(
+                        color: colors.text,
+                        fontSize: 14,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ] else
           LayoutBuilder(
             builder: (context, constraints) {
               final singleColumn =
@@ -1528,7 +1576,7 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
                     Container(
                       width: width,
                       padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
+                      decoration: colors.minimal ? null : BoxDecoration(
                         color: colors.surface,
                         borderRadius: BorderRadius.circular(14),
                       ),
@@ -1730,7 +1778,7 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
                     vertical: 5,
                   ),
                   padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
+                  decoration: colors.minimal ? null : BoxDecoration(
                     color: colors.surface,
                     borderRadius: BorderRadius.circular(
                       AppConstants.cardRadius,
@@ -2060,6 +2108,7 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
   void _showEpisodeDetails(AnimeEpisode episode) {
     showModalBottomSheet<void>(
       context: context,
+      sheetAnimationStyle: context.thadamAnimationStyle,
       isScrollControlled: true,
       useSafeArea: true,
       showDragHandle: true,
@@ -2321,11 +2370,19 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
               child: Container(
                 margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
                 padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: colors.surface,
-                  borderRadius: BorderRadius.circular(AppConstants.cardRadius),
-                  border: Border.all(color: colors.border),
-                ),
+                decoration: colors.minimal
+                    ? BoxDecoration(
+                        border: Border(
+                          bottom: BorderSide(color: colors.border, width: .5),
+                        ),
+                      )
+                    : BoxDecoration(
+                        color: colors.surface,
+                        borderRadius: BorderRadius.circular(
+                          AppConstants.cardRadius,
+                        ),
+                        border: Border.all(color: colors.border),
+                      ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -2391,6 +2448,7 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
         'No review text provided.';
     showModalBottomSheet<void>(
       context: context,
+      sheetAnimationStyle: context.thadamAnimationStyle,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (_) => DraggableScrollableSheet(
@@ -2736,7 +2794,7 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
             ? EdgeInsets.zero
             : const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
         padding: const EdgeInsets.all(8),
-        decoration: BoxDecoration(
+        decoration: colors.minimal ? null : BoxDecoration(
           color: colors.surface,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: colors.border, width: .5),
@@ -2892,7 +2950,7 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
             ? EdgeInsets.zero
             : const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
         padding: const EdgeInsets.all(9),
-        decoration: BoxDecoration(
+        decoration: colors.minimal ? null : BoxDecoration(
           color: colors.surface,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(color: colors.border, width: .5),

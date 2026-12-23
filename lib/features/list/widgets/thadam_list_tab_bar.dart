@@ -29,6 +29,38 @@ class ThadamListTabBar extends StatelessWidget implements PreferredSizeWidget {
   Widget build(BuildContext context) {
     final colors = context.thadamColors;
     final counts = this.counts;
+    if (colors.minimal) {
+      final showCounts = SettingsManager().showListTabCounts;
+      return SizedBox(
+        height: height,
+        child: TabBar(
+          controller: controller,
+          isScrollable: true,
+          tabAlignment: TabAlignment.start,
+          labelColor: colors.accent,
+          unselectedLabelColor: colors.textMuted,
+          labelStyle: AppTypography.sans(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+          ),
+          labelPadding: const EdgeInsets.symmetric(horizontal: 12),
+          indicator: UnderlineTabIndicator(
+            borderSide: BorderSide(width: 2, color: colors.accent),
+          ),
+          dividerColor: colors.border,
+          tabs: [
+            for (final status in statuses)
+              Tab(
+                height: height,
+                text: [
+                  statusLabels[status] ?? status,
+                  if (showCounts && counts != null) '${counts[status] ?? 0}',
+                ].join(' '),
+              ),
+          ],
+        ),
+      );
+    }
     return SizedBox(
       height: height,
       child: AnimatedBuilder(

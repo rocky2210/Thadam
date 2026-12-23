@@ -95,7 +95,24 @@ class _HomeState extends State<_Home> {
             return CustomScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
               slivers: [
-                HomeAppBar(actions: [icon(true), icon(false)]),
+                HomeAppBar(
+                  actions: context.thadamColors.minimal
+                      ? [
+                          Padding(
+                            padding: const EdgeInsets.only(right: 12),
+                            child: Center(
+                              child: _typeToggle(anime, (value) {
+                                if (anime == value) return;
+                                setState(() {
+                                  anime = value;
+                                  future = load();
+                                });
+                              }),
+                            ),
+                          ),
+                        ]
+                      : [icon(true), icon(false)],
+                ),
                 if (groups == null)
                   SliverToBoxAdapter(child: HomeShimmer(colors: colors))
                 else if (featured == null)
@@ -175,7 +192,19 @@ class _CatalogState extends State<_Catalog> {
   final search = TextEditingController();
   Timer? debounce;
   late bool anime = widget.initialAnime;
-  bool grid = true;
+  bool normalGrid = true;
+  bool? minimalGrid;
+  bool get grid => SettingsManager().minimalDesign
+      ? minimalGrid ?? SettingsManager().resolvedBrowseListStyle.isGrid
+      : normalGrid;
+  set grid(bool value) {
+    if (SettingsManager().minimalDesign) {
+      minimalGrid = value;
+    } else {
+      normalGrid = value;
+    }
+  }
+
   final resultCount = ValueNotifier<int?>(null);
   String query = '';
   late _Choices filters = {
@@ -220,7 +249,7 @@ class _CatalogState extends State<_Catalog> {
           SliverAppBar(
             pinned: true,
             floating: true,
-            toolbarHeight: 76,
+            toolbarHeight: colors.minimal ? 64 : 76,
             titleSpacing: 16,
             backgroundColor: colors.background,
             surfaceTintColor: Colors.transparent,
@@ -229,7 +258,10 @@ class _CatalogState extends State<_Catalog> {
               children: [
                 Text(
                   'Browse',
-                  style: AppTypography.sans(color: colors.text, fontSize: 26),
+                  style: AppTypography.sans(
+                    color: colors.text,
+                    fontSize: colors.minimal ? 21 : 26,
+                  ),
                 ),
                 const SizedBox(height: 3),
                 ValueListenableBuilder(
@@ -335,6 +367,7 @@ class _CatalogState extends State<_Catalog> {
                               !(pair.key.isEmpty &&
                                   filters['status'] ==
                                       (anime ? 'airing' : 'publishing')),
+                          category: true,
                           vibrant: true,
                           onTap: () => setState(() {
                             if (pair.key.isEmpty) {
@@ -355,6 +388,7 @@ class _CatalogState extends State<_Catalog> {
                             sort.isEmpty &&
                             filters['status'] ==
                                 (anime ? 'airing' : 'publishing'),
+                        category: true,
                         vibrant: true,
                         onTap: () => setState(() {
                           final active = anime ? 'airing' : 'publishing';
@@ -485,6 +519,38 @@ class _ResultsState extends State<_Results> {
 
   @override
   Widget build(BuildContext context) {
+    if (!context.thadamColors.minimal) return _results(context, const {});
+    return ListenableBuilder(
+      listenable: Listenable.merge([
+        SettingsManager(),
+        malClient.changes,
+        malClient,
+      ]),
+      builder: (context, _) {
+        final enabled =
+            SettingsManager().minimalDesign &&
+            SettingsManager().minimalBrowseStatus &&
+            malClient.connected;
+        return FutureBuilder<List<Json>>(
+          future: enabled ? malClient.library(widget.anime) : null,
+          builder: (context, snapshot) {
+            final statuses = <int, String>{
+              if (enabled && snapshot.connectionState == ConnectionState.done)
+                for (final row in snapshot.data ?? const <Json>[])
+                  if (row['node']?['id'] is int)
+                    row['node']['id']: _status(
+                      object(row['list_status']),
+                      widget.anime,
+                    ),
+            };
+            return _results(context, statuses);
+          },
+        );
+      },
+    );
+  }
+
+  Widget _results(BuildContext context, Map<int, String> statuses) {
     final data = items.values.toList();
     final width = MediaQuery.sizeOf(context).width - 32;
     final columns = SettingsManager().resolvedBrowseGridColumnCount;
@@ -493,8 +559,18 @@ class _ResultsState extends State<_Results> {
       final item = data[index];
       void open() => _details(context, item);
       return widget.grid
-          ? BrowseMediaCard(item: item, onTap: open)
-          : BrowseListRow(item: item, onTap: open);
+          ? BrowseMediaCard(
+              browse: true,
+              listStatus: statuses[item.id],
+              item: item,
+              onTap: open,
+            )
+          : BrowseListRow(
+              browse: true,
+              listStatus: statuses[item.id],
+              item: item,
+              onTap: open,
+            );
     }
 
     return ThadamRefreshIndicator(
@@ -514,8 +590,7 @@ class _ResultsState extends State<_Results> {
                           (width - 12 * (count - 1)) /
                               count /
                               BrowseMediaCard.posterRatio +
-                          BrowseMediaCard.titleHeight(context) +
-                          BrowseMediaCard.titleGap,
+                          BrowseMediaCard.captionExtent(context),
                     ),
                     itemCount: data.length,
                     itemBuilder: card,

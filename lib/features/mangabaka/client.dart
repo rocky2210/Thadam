@@ -7,6 +7,7 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
+import 'package:thadam/core/constants/oauth_client_ids.dart';
 import 'package:thadam/features/auth/services/account_identity_cache.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -31,7 +32,7 @@ final mangaBaka = MangaBakaClient._();
 
 class MangaBakaClient extends ChangeNotifier {
   MangaBakaClient._();
-  static const _clientId = 'JOerTxBfbNnFglBYxIYNVCoEaMhVjnmk';
+  String get _clientId => OAuthClientIds.mangaBaka;
   static const _redirect = 'thadam://mangabaka-auth';
   static const _sessionKey = 'mangabaka.session';
   static const _pendingKey = 'mangabaka.pkce';
@@ -111,6 +112,10 @@ class MangaBakaClient extends ChangeNotifier {
 
   Future<void> signIn() async {
     if (_exchanging || connected) return;
+    if (_clientId.isEmpty) {
+      _fail('MangaBaka sign-in is not configured.');
+      return;
+    }
     error = null;
     waiting = true;
     notifyListeners();

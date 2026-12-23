@@ -8,6 +8,9 @@ class _Statistics extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.thadamColors;
     return DefaultTabController(
+      animationDuration: context.thadamColors.minimal
+          ? Duration.zero
+          : kTabScrollDuration,
       length: 2,
       child: Scaffold(
         backgroundColor: colors.background,

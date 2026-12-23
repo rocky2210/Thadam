@@ -18,6 +18,36 @@ class HomeAppBar extends StatelessWidget {
     final colors = context.thadamColors;
     final activeProvider = SettingsManager().activeProvider;
 
+    if (colors.minimal) {
+      return SliverAppBar(
+        floating: true,
+        backgroundColor: colors.surface,
+        surfaceTintColor: Colors.transparent,
+        title: InkWell(
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const AccountsSettingsScreen()),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Thadam',
+                style: AppTypography.display(color: colors.text, fontSize: 21),
+              ),
+              Text(
+                activeProvider.displayName,
+                style: AppTypography.sans(
+                  color: colors.textMuted,
+                  fontSize: 12,
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: actions,
+      );
+    }
     return SliverAppBar(
       floating: true,
       backgroundColor: colors.background,
@@ -91,8 +121,16 @@ class HomeSectionHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.thadamColors;
     final label = Text(
-      title,
-      style: AppTypography.monoLabel(color: colors.textMuted, fontSize: 11),
+      colors.minimal && title.isNotEmpty && title == title.toUpperCase()
+          ? title[0] + title.substring(1).toLowerCase()
+          : title,
+      style: colors.minimal
+          ? AppTypography.sans(
+              color: colors.text,
+              fontSize: 17,
+              fontWeight: FontWeight.w600,
+            )
+          : AppTypography.monoLabel(color: colors.textMuted, fontSize: 11),
     );
     return SliverToBoxAdapter(
       child: ThadamTappable(
@@ -104,11 +142,21 @@ class HomeSectionHeader extends StatelessWidget {
               : Row(
                   children: [
                     Expanded(child: label),
-                    Icon(
-                      LucideIcons.chevron_right,
-                      size: 16,
-                      color: colors.textMuted,
-                    ),
+                    if (colors.minimal)
+                      Text(
+                        'View all',
+                        style: AppTypography.sans(
+                          color: colors.accent,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      )
+                    else
+                      Icon(
+                        LucideIcons.chevron_right,
+                        size: 16,
+                        color: colors.textMuted,
+                      ),
                   ],
                 ),
         ),
@@ -164,6 +212,7 @@ class HomeShimmer extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.all(16),
       child: Shimmer.fromColors(
+        enabled: !colors.minimal,
         baseColor: colors.surfaceRaised,
         highlightColor: colors.surface,
         child: Column(

@@ -1,7 +1,24 @@
 import 'package:flutter/material.dart';
+import 'package:thadam/core/settings/settings_manager.dart';
 
 /// Shared motion tokens for Thadam.
 abstract final class AppMotion {
+  static Duration duration(Duration normal) =>
+      SettingsManager().minimalDesign ? Duration.zero : normal;
+
+  static Future<void> backToTop(ScrollController controller) async {
+    if (!controller.hasClients) return;
+    if (SettingsManager().minimalDesign) {
+      controller.jumpTo(0);
+      return;
+    }
+    await controller.animateTo(
+      0,
+      duration: const Duration(milliseconds: 320),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
   /// Press feedback, hovers, colour swaps.
   static const Duration fast = Duration(milliseconds: 140);
 
@@ -26,6 +43,28 @@ abstract final class AppMotion {
 
   static Duration staggerDelay(int index) =>
       stagger * index.clamp(0, staggerCap);
+}
+
+/// Reads the active mode at tap time, including for tabs kept in an IndexedStack.
+/// Direct swipes are still handled by TabBarView.
+class ThadamTabController extends TabController {
+  ThadamTabController({
+    required super.vsync,
+    required super.length,
+    super.initialIndex,
+  });
+
+  @override
+  Duration get animationDuration => AppMotion.duration(super.animationDuration);
+
+  @override
+  void animateTo(int value, {Duration? duration, Curve curve = Curves.ease}) {
+    super.animateTo(
+      value,
+      duration: AppMotion.duration(duration ?? animationDuration),
+      curve: curve,
+    );
+  }
 }
 
 // ─── Entrance widget ──────────────────────────────────────────────────────────
@@ -73,7 +112,11 @@ class _ThadamEntranceState extends State<ThadamEntrance>
   @override
   void initState() {
     super.initState();
-    _controller.forward();
+    if (SettingsManager().minimalDesign) {
+      _controller.value = 1;
+    } else {
+      _controller.forward();
+    }
   }
 
   @override
@@ -84,6 +127,7 @@ class _ThadamEntranceState extends State<ThadamEntrance>
 
   @override
   Widget build(BuildContext context) {
+    if (MediaQuery.disableAnimationsOf(context)) return widget.child;
     return AnimatedBuilder(
       animation: _curved,
       builder: (context, child) => Opacity(
@@ -139,12 +183,14 @@ class _ThadamTappableState extends State<ThadamTappable> {
       onTapCancel: enabled ? () => _set(false) : null,
       onTap: widget.onTap,
       onLongPress: widget.onLongPress,
-      child: AnimatedScale(
-        scale: _pressed ? widget.pressedScale : 1.0,
-        duration: AppMotion.fast,
-        curve: AppMotion.emphasized,
-        child: widget.child,
-      ),
+      child: MediaQuery.disableAnimationsOf(context)
+          ? widget.child
+          : AnimatedScale(
+              scale: _pressed ? widget.pressedScale : 1.0,
+              duration: AppMotion.fast,
+              curve: AppMotion.emphasized,
+              child: widget.child,
+            ),
     );
   }
 }

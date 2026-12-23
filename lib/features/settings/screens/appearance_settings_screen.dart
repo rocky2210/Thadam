@@ -28,6 +28,7 @@ class AppearanceSettingsScreen extends StatelessWidget {
     'Red': 0xFFFF6072,
     'Pink': 0xFFFF49A5,
     'Cyan': 0xFF00A8C3,
+    'Pastel yellow': ThadamPresets.pastelYellow,
     'Yellow': 0xFFC89A00,
     'Teal': 0xFF00B3A0,
     'Black & White': 0xFFFFFFFF,
@@ -73,6 +74,33 @@ class AppearanceSettingsScreen extends StatelessWidget {
               bottom: MediaQuery.paddingOf(context).bottom + 24,
             ),
             children: [
+              SettingsGroup(
+                title: 'Minimal design',
+                children: [
+                  SettingsSwitchTile(
+                    icon: LucideIcons.layers,
+                    title: 'Use minimal design',
+                    subtitle:
+                        'Simplify all accounts and reduce motion. Keep your theme, accent and list styles.',
+                    value: settings.minimalDesign,
+                    onChanged: settings.setMinimalDesign,
+                  ),
+                  if (settings.minimalDesign) ...[
+                    SettingsSwitchTile(
+                      icon: LucideIcons.star,
+                      title: 'Show scores in Browse',
+                      value: settings.minimalBrowseScores,
+                      onChanged: settings.setMinimalBrowseScores,
+                    ),
+                    SettingsSwitchTile(
+                      icon: LucideIcons.bookmark,
+                      title: 'Show library status in Browse',
+                      value: settings.minimalBrowseStatus,
+                      onChanged: settings.setMinimalBrowseStatus,
+                    ),
+                  ],
+                ],
+              ),
               SettingsGroup(
                 title: 'Theme',
                 children: [
@@ -299,6 +327,7 @@ class AppearanceSettingsScreen extends StatelessWidget {
     String? error;
     final value = await showDialog<int>(
       context: context,
+      animationStyle: context.thadamAnimationStyle,
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setState) => AlertDialog(
           title: const Text('Custom accent color'),

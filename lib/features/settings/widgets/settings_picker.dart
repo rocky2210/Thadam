@@ -15,6 +15,7 @@ Future<void> showSettingsPicker<T>(
 }) async {
   final value = await showModalBottomSheet<T>(
     context: context,
+    sheetAnimationStyle: context.thadamAnimationStyle,
     isScrollControlled: true,
     useSafeArea: true,
     showDragHandle: true,
@@ -66,14 +67,20 @@ Future<void> showSettingsPicker<T>(
                     }
                   }
                   return Material(
-                    color: active
+                    color: colors.minimal
+                        ? Colors.transparent
+                        : active
                         ? colors.accent.withValues(alpha: .12)
                         : colors.surface,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      side: BorderSide(
-                        color: active ? colors.accent : colors.border,
+                      borderRadius: BorderRadius.circular(
+                        colors.minimal ? 8 : 12,
                       ),
+                      side: colors.minimal && !active
+                          ? BorderSide.none
+                          : BorderSide(
+                              color: active ? colors.accent : colors.border,
+                            ),
                     ),
                     clipBehavior: Clip.antiAlias,
                     child: ListTile(

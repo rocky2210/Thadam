@@ -2,6 +2,7 @@ import 'package:thadam/features/home/widgets/home_layout.dart';
 import 'package:thadam/features/home/widgets/featured_carousel.dart';
 import 'package:thadam/core/theme/season_palette.dart';
 import 'package:flutter/material.dart';
+import 'package:thadam/core/widgets/design/thadam_icon_toggle.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:thadam/core/theme/thadam_colors.dart';
 import 'package:thadam/core/theme/app_typography.dart';
@@ -230,15 +231,41 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildAppBar(ThadamColors colors) => HomeAppBar(
-    actions: [
-      _homeTypeIcon(colors, LucideIcons.tv, _HomeMediaType.anime, 'Anime'),
-      _homeTypeIcon(
-        colors,
-        LucideIcons.book_open,
-        _HomeMediaType.manga,
-        'Manga',
-      ),
-    ],
+    actions: colors.minimal
+        ? [
+            Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: Center(
+                child: ThadamIconToggle(
+                  first: (LucideIcons.tv, 'Anime'),
+                  second: (LucideIcons.book_open, 'Manga'),
+                  firstSelected: _activeType == _HomeMediaType.anime,
+                  onChanged: (anime) {
+                    final next = anime
+                        ? _HomeMediaType.anime
+                        : _HomeMediaType.manga;
+                    if (next == _activeType) return;
+                    setState(() => _activeType = next);
+                    _load();
+                  },
+                ),
+              ),
+            ),
+          ]
+        : [
+            _homeTypeIcon(
+              colors,
+              LucideIcons.tv,
+              _HomeMediaType.anime,
+              'Anime',
+            ),
+            _homeTypeIcon(
+              colors,
+              LucideIcons.book_open,
+              _HomeMediaType.manga,
+              'Manga',
+            ),
+          ],
   );
 
   void _openMedia(MediaItem item) => Navigator.push(
@@ -316,7 +343,9 @@ class HomeSeasonCards extends StatelessWidget {
     });
 
     return SizedBox(
-      height: 46 + MediaQuery.textScalerOf(context).scale(30),
+      height: context.thadamColors.minimal
+          ? 26 + MediaQuery.textScalerOf(context).scale(18)
+          : 46 + MediaQuery.textScalerOf(context).scale(30),
       child: ListView.separated(
         padding: const EdgeInsets.symmetric(horizontal: 16),
         scrollDirection: Axis.horizontal,
@@ -383,6 +412,35 @@ class _SeasonCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.thadamColors;
+    if (colors.minimal) {
+      return Semantics(
+        button: true,
+        selected: isCurrent,
+        child: InkWell(
+          onTap: onTap,
+          child: Container(
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            decoration: BoxDecoration(
+              border: Border(
+                bottom: BorderSide(
+                  color: isCurrent ? colors.accent : Colors.transparent,
+                  width: 2,
+                ),
+              ),
+            ),
+            child: Text(
+              '$title ${subtitle.split(' · ').first}',
+              style: AppTypography.sans(
+                color: isCurrent ? colors.accent : colors.textMuted,
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     final tint = colors.isDark ? color : Color.lerp(color, colors.text, 0.50)!;
     final theme = Theme.of(context).textTheme;
     return ThadamTappable(

@@ -28,6 +28,7 @@ class MyAnimeListAccount extends StatelessWidget {
                   onTap: () async {
                     final confirm = await showDialog<bool>(
                       context: context,
+                      animationStyle: context.thadamAnimationStyle,
                       builder: (ctx) => AlertDialog(
                         title: const Text('Disconnect MyAnimeList?'),
                         content: const Text(

@@ -41,6 +41,8 @@ class MediaListCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.thadamColors;
+    if (colors.minimal && !style.isGrid) return _plainRow(colors);
     switch (style) {
       case AppListStyle.coverOnlyGrid:
         return _buildCoverOnlyGrid(context);
@@ -135,6 +137,7 @@ class MediaListCard extends StatelessWidget {
 
   Widget _buildGridTopBadges(BuildContext context, SettingsManager settings) {
     final colors = context.thadamColors;
+
     final isAnime = entry.type == 'ANIME';
     final total = isAnime ? entry.episodes : _chapters;
     final prefix = isAnime ? 'Ep. ' : 'Ch. ';
@@ -146,6 +149,30 @@ class MediaListCard extends StatelessWidget {
 
     final showProgress = settings.showProgressInList;
     final showRemaining = settings.showRemainingProgress && remaining > 0;
+
+    if (colors.minimal) {
+      return _withAiringClock(() {
+        final labels = _minimalLabels(settings, total, grid: true);
+        if (labels.isEmpty) return const SizedBox.shrink();
+        return Align(
+          alignment: Alignment.bottomLeft,
+          child: Container(
+            margin: const EdgeInsets.all(4),
+            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
+            decoration: BoxDecoration(
+              color: const Color(0xD9101010),
+              borderRadius: BorderRadius.circular(5),
+            ),
+            child: Text(
+              labels.join(' · '),
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: AppTypography.sans(color: Colors.white, fontSize: 11),
+            ),
+          ),
+        );
+      });
+    }
 
     return Stack(
       children: [
@@ -478,6 +505,102 @@ class MediaListCard extends StatelessWidget {
     );
   }
 
+  List<String> _minimalLabels(
+    SettingsManager settings,
+    num? total, {
+    bool grid = false,
+  }) {
+    final known = total != null && total > 0;
+    final count = known ? '$_progress / $total' : '$_progress';
+    final unit = entry.type == 'ANIME' ? 'episodes' : 'chapters';
+    final countdown = settings.showAiringInList ? _subtitleText() : '';
+    return [
+      if (settings.showRemainingProgress && total != null && total > _progress)
+        '${total - _progress} left'
+      else if (settings.showProgressInList)
+        grid ? count : '$count $unit',
+      if (settings.showScoreInList && entry.score > 0)
+        '★ ${_formatScore(entry.score, settings.scoreFormat)}',
+      if (countdown.isNotEmpty) countdown,
+    ];
+  }
+
+  Widget _plainRow(ThadamColors colors) {
+    final anime = entry.type == 'ANIME';
+    final total = anime ? entry.episodes : _chapters;
+    final settings = SettingsManager();
+    final (width, height) = switch (style) {
+      AppListStyle.comfortable => (72.0, 98.0),
+      AppListStyle.minimalList => (40.0, 50.0),
+      _ => (56.0, 68.0),
+    };
+    return Container(
+      margin: padding ?? const EdgeInsets.symmetric(horizontal: 16),
+      padding: EdgeInsets.symmetric(
+        vertical: style == AppListStyle.minimalList ? 6 : 10,
+      ),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: colors.border, width: .5)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: onTap,
+              onLongPress: onLongPress,
+              child: Row(
+                children: [
+                  _buildCoverImage(colors, width: width, height: height),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          entry.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.sans(
+                            color: colors.text,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        _withAiringClock(() {
+                          final labels = _minimalLabels(settings, total);
+                          if (labels.isEmpty) return const SizedBox.shrink();
+                          return Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: Text(
+                              labels.join(' · '),
+                              style: AppTypography.sans(
+                                color: colors.textMuted,
+                                fontSize: 13,
+                              ),
+                            ),
+                          );
+                        }),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (settings.showQuickProgress)
+            _referenceAction(
+              colors,
+              colors.border,
+              comfortable: false,
+              anime: anime,
+              total: total,
+            ),
+        ],
+      ),
+    );
+  }
+
   Widget _referenceAction(
     ThadamColors colors,
     Color border, {
@@ -503,6 +626,23 @@ class MediaListCard extends StatelessWidget {
         : comfortable
         ? (anime ? 'Next EP' : 'Next CH')
         : 'Next';
+    if (colors.minimal) {
+      return GestureDetector(
+        onLongPress: onLongPress,
+        child: IconButton(
+          tooltip: label,
+          onPressed: callback,
+          color: colors.accent,
+          icon: Icon(
+            completed
+                ? LucideIcons.circle_check
+                : planning
+                ? LucideIcons.clock
+                : LucideIcons.plus,
+          ),
+        ),
+      );
+    }
     return Container(
       decoration: BoxDecoration(
         color: color.withValues(alpha: .04),

@@ -25,6 +25,26 @@ abstract final class ThadamPresets {
     scrim: Color(0xAA000000),
   );
 
+  static const pastelYellow = 0xFFFFEBA6;
+  static const ThadamPalette darkCharcoal = ThadamPalette(
+    brightness: Brightness.dark,
+    background: Color(0xFF1E1E1E),
+    surface: Color(0xFF292929),
+    surfaceRaised: Color(0xFF343434),
+    border: Color(0xFF484848),
+    accent: Color(pastelYellow),
+    onAccent: Color(0xFF211F19),
+    star: Color(0xFFFFDA80),
+    success: Color(0xFF96D7AE),
+    warning: Color(0xFFFFBA82),
+    error: Color(0xFFFF9EAE),
+    info: Color(0xFFA4CBED),
+    text: Color(0xFFF7F5F0),
+    textMuted: Color(0xFFB9B7B2),
+    shadow: Color(0x66000000),
+    scrim: Color(0xAA000000),
+  );
+
   static const ThadamPalette darkAmoled = ThadamPalette(
     brightness: Brightness.dark,
     background: Color(0xFF000000),
@@ -124,6 +144,7 @@ abstract final class ThadamPresets {
 
   static List<({String id, String name, ThadamPalette palette})> get allDark => [
     (id: 'default', name: 'Default', palette: darkDefault),
+    (id: 'charcoal', name: 'Charcoal', palette: darkCharcoal),
     (id: 'amoled', name: 'AMOLED', palette: darkAmoled),
     (id: 'slate', name: 'Slate', palette: darkSlate),
     (id: 'night', name: 'Night', palette: darkNight),

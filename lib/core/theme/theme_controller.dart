@@ -65,10 +65,38 @@ class ThemeController extends ChangeNotifier {
         accent: accent,
         onAccent: foreground,
       );
+      // Pale yellow works on charcoal but needs a darker shade on light surfaces.
+      final yellow = accentArgb == ThadamPresets.pastelYellow;
       _lightPalette = _lightPalette.copyWith(
-        accent: accent,
-        onAccent: foreground,
+        accent: yellow ? const Color(0xFF826300) : accent,
+        onAccent: yellow ? Colors.white : foreground,
       );
     }
+    if (s.minimalDesign) {
+      _darkPalette = _readable(_darkPalette);
+      _lightPalette = _readable(_lightPalette);
+    }
+  }
+
+  // Muted labels and accent text appear directly on both the page and its controls.
+  ThadamPalette _readable(ThadamPalette palette) {
+    final backdrop = palette.surface.computeLuminance();
+    Color adjust(Color color, double minimum) {
+      for (var i = 0; i <= 20; i++) {
+        final candidate = Color.lerp(color, palette.text, i / 20)!;
+        final value = candidate.computeLuminance();
+        final ratio = (value + .05) / (backdrop + .05);
+        if (ratio >= minimum || ratio <= 1 / minimum) return candidate;
+      }
+      return palette.text;
+    }
+
+    final accent = adjust(palette.accent, 4.5);
+    return palette.copyWith(
+      textMuted: adjust(palette.textMuted, 4.5),
+      border: adjust(palette.border, 1.6),
+      accent: accent,
+      onAccent: accent.computeLuminance() > .179 ? Colors.black : Colors.white,
+    );
   }
 }

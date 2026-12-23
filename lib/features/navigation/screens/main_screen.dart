@@ -55,7 +55,7 @@ class _MainScreenState extends State<MainScreen> {
       listenable: Listenable.merge([SettingsManager(), getIt<AuthService>()]),
       builder: (context, _) {
         final settings = SettingsManager();
-        final isFloating = settings.navBarStyle == NavBarStyle.floating;
+        final isFloating = settings.floatingNavigation;
 
         return Scaffold(
           extendBody: isFloating,

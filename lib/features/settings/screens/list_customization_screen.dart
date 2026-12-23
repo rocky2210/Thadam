@@ -38,7 +38,7 @@ class _ListCustomizationScreenState extends State<ListCustomizationScreen>
     _scrollCtrl = ScrollController();
     _slideCtrl = AnimationController(
       vsync: this,
-      duration: _panelSlide,
+      duration: AppMotion.duration(_panelSlide),
       value: 1.0,
     );
     WidgetsBinding.instance.addPostFrameCallback(
@@ -55,7 +55,9 @@ class _ListCustomizationScreenState extends State<ListCustomizationScreen>
 
   bool get _mangaBaka => _s.activeProvider == AppServiceProvider.mangabaka;
   AppListStyle get _currentStyle => _tab == _ScopeTab.library
-      ? (_mangaBaka ? _s.resolvedMangaListStyle : _s.resolvedAnimeListStyle)
+      ? (_s.separateListStyles
+            ? (_mangaBaka ? _s.mangaListStyle : _s.animeListStyle)
+            : _s.listStyle)
       : _s.resolvedBrowseListStyle;
 
   void _setStyle(AppListStyle style) {
@@ -113,7 +115,7 @@ class _ListCustomizationScreenState extends State<ListCustomizationScreen>
                 MediaQuery.sizeOf(context).width / 2 +
                 _cardWidth / 2)
             .clamp(0.0, _scrollCtrl.position.maxScrollExtent);
-    if (animated) {
+    if (animated && !_s.minimalDesign) {
       _scrollCtrl.animateTo(
         target,
         duration: const Duration(milliseconds: 300),
@@ -185,12 +187,12 @@ class _ListCustomizationScreenState extends State<ListCustomizationScreen>
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         AnimatedSize(
-          duration: const Duration(milliseconds: 300),
+          duration: AppMotion.duration(const Duration(milliseconds: 300)),
           curve: Curves.easeInOutCubic,
           alignment: Alignment.topCenter,
           child: ClipRect(
             child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 250),
+              duration: AppMotion.duration(const Duration(milliseconds: 250)),
               switchInCurve: Curves.easeOutCubic,
               switchOutCurve: Curves.easeInCubic,
               child: ListStyleLivePreview(
@@ -503,7 +505,7 @@ class _ScopeTabSelector extends StatelessWidget {
             child: GestureDetector(
               onTap: () => onChanged(tab),
               child: AnimatedContainer(
-                duration: AppMotion.fast,
+                duration: AppMotion.duration(AppMotion.fast),
                 height: 40,
                 decoration: BoxDecoration(
                   color: active == tab ? colors.accent : colors.surfaceRaised,

@@ -6,7 +6,8 @@ import 'package:thadam/core/theme/palette/thadam_palette.dart';
 class ThadamColors extends ThemeExtension<ThadamColors> {
   final ThadamPalette palette;
 
-  const ThadamColors(this.palette);
+  final bool minimal;
+  const ThadamColors(this.palette, {this.minimal = false});
 
   // Shorthand getters — mirror every field of ThadamPalette.
   Color get background => palette.background;
@@ -25,7 +26,7 @@ class ThadamColors extends ThemeExtension<ThadamColors> {
   Color get shadow => palette.shadow;
   Color get scrim => palette.scrim;
   Color get backgroundDeep => palette.backgroundDeep;
-  List<BoxShadow> get softShadow => palette.softShadow;
+  List<BoxShadow> get softShadow => minimal ? const [] : palette.softShadow;
   bool get isDark => palette.isDark;
 
   Color forStatus(String status) => palette.forStatus(status);
@@ -40,15 +41,21 @@ class ThadamColors extends ThemeExtension<ThadamColors> {
 
   @override
   ThadamColors copyWith({ThadamPalette? palette}) =>
-      ThadamColors(palette ?? this.palette);
+      ThadamColors(palette ?? this.palette, minimal: minimal);
 
   @override
   ThadamColors lerp(ThadamColors? other, double t) {
     if (other == null) return this;
-    return ThadamColors(ThadamPalette.lerp(palette, other.palette, t));
+    return ThadamColors(
+      ThadamPalette.lerp(palette, other.palette, t),
+      minimal: other.minimal,
+    );
   }
 }
 
 extension ThadamColorsContext on BuildContext {
+  AnimationStyle? get thadamAnimationStyle =>
+      thadamColors.minimal ? AnimationStyle.noAnimation : null;
+
   ThadamColors get thadamColors => Theme.of(this).extension<ThadamColors>()!;
 }

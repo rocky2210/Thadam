@@ -45,6 +45,7 @@ class EntityDetails extends StatefulWidget {
     }
     return showModalBottomSheet<void>(
       context: context,
+      sheetAnimationStyle: context.thadamAnimationStyle,
       isScrollControlled: true,
       useSafeArea: true,
       builder: (_) => details,

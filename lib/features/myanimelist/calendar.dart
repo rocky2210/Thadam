@@ -203,7 +203,14 @@ class _CalendarState extends State<_Calendar> {
           final tracked = visible
               .where((i) => trackedIds.contains(i.media.id))
               .toList();
-          final releases = _myShowsOnly ? tracked : visible;
+          final allReleases = _myShowsOnly ? tracked : visible;
+          final releases = _myShowsOnly
+              ? tracked
+              : colors.minimal
+              ? visible
+                    .where((item) => !trackedIds.contains(item.media.id))
+                    .toList()
+              : visible;
           return Scaffold(
             backgroundColor: colors.background,
             body: ThadamRefreshIndicator(
@@ -214,9 +221,11 @@ class _CalendarState extends State<_Calendar> {
                   SliverAppBar(
                     pinned: true,
                     automaticallyImplyLeading: false,
-                    toolbarHeight: 76,
+                    toolbarHeight: colors.minimal ? 64 : 76,
                     titleSpacing: 16,
-                    backgroundColor: colors.background,
+                    backgroundColor: colors.minimal
+                        ? colors.surface
+                        : colors.background,
                     surfaceTintColor: Colors.transparent,
                     title: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -225,7 +234,7 @@ class _CalendarState extends State<_Calendar> {
                           'Calendar',
                           style: AppTypography.sans(
                             color: colors.text,
-                            fontSize: 26,
+                            fontSize: colors.minimal ? 21 : 26,
                           ),
                         ),
                         const SizedBox(height: 3),
@@ -256,9 +265,9 @@ class _CalendarState extends State<_Calendar> {
                       IconButton(
                         tooltip: 'Share releases',
                         icon: const Icon(LucideIcons.share_2),
-                        onPressed: releases.isEmpty
+                        onPressed: allReleases.isEmpty
                             ? null
-                            : () => _shareSchedule(releases),
+                            : () => _shareSchedule(allReleases),
                       ),
                       const SizedBox(width: 5),
                     ],
@@ -308,7 +317,7 @@ class _CalendarState extends State<_Calendar> {
                     const SliverToBoxAdapter(
                       child: Center(child: ThadamSpinner()),
                     )
-                  else if (releases.isEmpty)
+                  else if (releases.isEmpty && tracked.isEmpty)
                     const SliverToBoxAdapter(
                       child: Padding(
                         padding: EdgeInsets.all(32),
@@ -324,15 +333,29 @@ class _CalendarState extends State<_Calendar> {
                           tracked.length,
                         ),
                       ),
-                      SliverToBoxAdapter(child: _myShowsRail(tracked)),
+                      if (colors.minimal)
+                        SliverList.builder(
+                          itemCount: tracked.length,
+                          itemBuilder: (context, index) => Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            child: _releaseCard(tracked[index]),
+                          ),
+                        )
+                      else
+                        SliverToBoxAdapter(child: _myShowsRail(tracked)),
                     ],
-                    SliverToBoxAdapter(
-                      child: _sectionHeader(
-                        colors,
-                        _myShowsOnly ? 'My Shows' : 'All releases',
-                        releases.length,
+                    if (releases.isNotEmpty)
+                      SliverToBoxAdapter(
+                        child: _sectionHeader(
+                          colors,
+                          _myShowsOnly
+                              ? 'My Shows'
+                              : colors.minimal && tracked.isNotEmpty
+                              ? 'Other releases'
+                              : 'All releases',
+                          releases.length,
+                        ),
                       ),
-                    ),
                     SliverList.builder(
                       itemCount: releases.length,
                       itemBuilder: (context, i) {
@@ -390,7 +413,9 @@ class _CalendarState extends State<_Calendar> {
       25.0,
     );
     return SizedBox(
-      height: 88 + height,
+      height: colors.minimal
+          ? 46 + MediaQuery.textScalerOf(context).scale(40)
+          : 88 + height,
       child: ListView.separated(
         key: ValueKey(_railAnchor),
         padding: const EdgeInsets.fromLTRB(16, 7, 16, 8),
@@ -401,6 +426,15 @@ class _CalendarState extends State<_Calendar> {
           final date = _offsetDay(_railAnchor, index - 3);
           final selected = DateUtils.isSameDay(date, _selectedDate);
           final count = counts[date];
+          if (colors.minimal) {
+            return MinimalCalendarDay(
+              date: date,
+              selected: selected,
+              count: count,
+              onTap: () =>
+                  _selectDate(date, moveRail: index == 0 || index == 8),
+            );
+          }
           final foreground = selected ? colors.onAccent : colors.text;
           final localizations = MaterialLocalizations.of(context);
           return Semantics(

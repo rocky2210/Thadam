@@ -75,7 +75,7 @@ class _MediaListScreenState extends State<MediaListScreen>
   Future<void>? _startupRestore;
   static const _refreshLabelThreshold = Duration(hours: 12);
   String? _error;
-  bool? _gridView;
+  bool? _gridView, _minimalGridView;
   bool _searchOpen = false;
   final FocusNode _searchFocus = FocusNode();
   String _searchQuery = '';
@@ -150,7 +150,7 @@ class _MediaListScreenState extends State<MediaListScreen>
         : SettingsManager().animeDefaultTab;
     final initialIndex = _statuses.indexOf(defaultTab);
 
-    _tabController = TabController(
+    _tabController = ThadamTabController(
       length: _statuses.length,
       vsync: this,
       initialIndex: initialIndex != -1 ? initialIndex : 0,
@@ -244,11 +244,7 @@ class _MediaListScreenState extends State<MediaListScreen>
   Future<void> _scrollToTop() async {
     final controller = _scrollControllerFor(_statuses[_tabController.index]);
     if (!controller.hasClients) return;
-    await controller.animateTo(
-      0,
-      duration: const Duration(milliseconds: 320),
-      curve: Curves.easeOutCubic,
-    );
+    await AppMotion.backToTop(controller);
   }
 
   void _switchType(MediaListTabType newType) {
@@ -694,6 +690,7 @@ class _MediaListScreenState extends State<MediaListScreen>
       _searchFocus.unfocus();
       await showModalBottomSheet<void>(
         context: context,
+        sheetAnimationStyle: context.thadamAnimationStyle,
         isScrollControlled: true,
         enableDrag: false,
         constraints: BoxConstraints(
@@ -751,6 +748,7 @@ class _MediaListScreenState extends State<MediaListScreen>
     if (viewerId == null || _editingEntryId == entry.id) return;
     final selected = await showModalBottomSheet<String>(
       context: context,
+      sheetAnimationStyle: context.thadamAnimationStyle,
       backgroundColor: Colors.transparent,
       builder: (sheetContext) {
         final colors = sheetContext.thadamColors;
@@ -892,7 +890,9 @@ class _MediaListScreenState extends State<MediaListScreen>
         final preferredStyle = _activeType == MediaListTabType.manga
             ? settings.resolvedMangaListStyle
             : settings.resolvedAnimeListStyle;
-        final grid = _gridView ?? preferredStyle.isGrid;
+        final grid =
+            (colors.minimal ? _minimalGridView : _gridView) ??
+            preferredStyle.isGrid;
         final style = grid == preferredStyle.isGrid
             ? preferredStyle
             : (grid ? AppListStyle.compactGrid : AppListStyle.compact);
@@ -912,14 +912,17 @@ class _MediaListScreenState extends State<MediaListScreen>
             backgroundColor: colors.background,
             surfaceTintColor: Colors.transparent,
             automaticallyImplyLeading: false,
-            toolbarHeight: 76,
+            toolbarHeight: colors.minimal ? 64 : 76,
             titleSpacing: 16,
             title: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   'My List',
-                  style: AppTypography.sans(color: colors.text, fontSize: 26),
+                  style: AppTypography.sans(
+                    color: colors.text,
+                    fontSize: colors.minimal ? 21 : 26,
+                  ),
                 ),
                 const SizedBox(height: 3),
                 Text(
@@ -1048,8 +1051,13 @@ class _MediaListScreenState extends State<MediaListScreen>
                           first: (LucideIcons.layout_grid, 'Grid view'),
                           second: (LucideIcons.list, 'List view'),
                           firstSelected: grid,
-                          onChanged: (value) =>
-                              setState(() => _gridView = value),
+                          onChanged: (value) => setState(() {
+                            if (colors.minimal) {
+                              _minimalGridView = value;
+                            } else {
+                              _gridView = value;
+                            }
+                          }),
                         ),
                         ThadamIconToggle(
                           first: (LucideIcons.clapperboard, 'Anime'),
@@ -1397,6 +1405,7 @@ class _MediaListScreenState extends State<MediaListScreen>
         ),
         itemCount: crossCount * 3,
         itemBuilder: (_, __) => Shimmer.fromColors(
+          enabled: !colors.minimal,
           baseColor: colors.surfaceRaised,
           highlightColor: colors.surface,
           child: Container(
@@ -1418,6 +1427,7 @@ class _MediaListScreenState extends State<MediaListScreen>
         padding: EdgeInsets.fromLTRB(0, 8, 0, context.bottomBarPadding),
         itemCount: 8,
         itemBuilder: (_, __) => Shimmer.fromColors(
+          enabled: !colors.minimal,
           baseColor: colors.surfaceRaised,
           highlightColor: colors.surface,
           child: Padding(

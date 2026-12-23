@@ -22,12 +22,12 @@ class ThadamIconToggle extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.thadamColors;
     return SizedBox(
-      width: 88,
+      width: colors.minimal ? 96 : 88,
       height: height,
       child: Material(
-        color: colors.surface,
+        color: colors.minimal ? Colors.transparent : colors.surface,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(colors.minimal ? 10 : 12),
           side: BorderSide(color: colors.border),
         ),
         clipBehavior: Clip.antiAlias,
@@ -55,7 +55,7 @@ class ThadamIconToggle extends StatelessWidget {
     final foreground = selected
         ? colors.selectedControlInk(colors.accent)
         : colors.textMuted;
-    final radius = BorderRadius.circular(9);
+    final radius = BorderRadius.circular(colors.minimal ? 8 : 9);
     return Expanded(
       child: Semantics(
         button: true,
@@ -63,12 +63,15 @@ class ThadamIconToggle extends StatelessWidget {
         child: Tooltip(
           message: segment.$2,
           child: AnimatedContainer(
-            duration: AppMotion.fast,
+            duration: AppMotion.duration(AppMotion.fast),
             curve: AppMotion.enter,
             decoration: BoxDecoration(
               color: selected
                   ? colors.selectedControlFill(colors.accent)
                   : Colors.transparent,
+              border: colors.minimal && selected
+                  ? Border.all(color: colors.accent)
+                  : null,
               borderRadius: radius,
             ),
             child: Material(
@@ -77,7 +80,11 @@ class ThadamIconToggle extends StatelessWidget {
                 borderRadius: radius,
                 onTap: () => onChanged(isFirst),
                 child: Center(
-                  child: Icon(segment.$1, size: 17, color: foreground),
+                  child: Icon(
+                    segment.$1,
+                    size: colors.minimal ? 19 : 17,
+                    color: foreground,
+                  ),
                 ),
               ),
             ),

@@ -233,6 +233,7 @@ class _ListEntryEditorState extends State<ListEntryEditor> {
     if (id == null) return;
     final confirmed = await showDialog<bool>(
       context: context,
+      animationStyle: context.thadamAnimationStyle,
       builder: (context) => AlertDialog(
         title: const Text('Remove list entry?'),
         content: Text(
@@ -434,9 +435,11 @@ class _ListEntryEditorState extends State<ListEntryEditor> {
           const SizedBox(height: 22),
           _heading('Your rating'),
           _rating(colors),
+          if (colors.minimal) Divider(color: colors.border, height: 24),
           _customListSection(colors),
           const SizedBox(height: 12),
           ExpansionTile(
+            expansionAnimationStyle: context.thadamAnimationStyle,
             tilePadding: EdgeInsets.zero,
             title: Text(
               'Details & history',
@@ -504,7 +507,8 @@ class _ListEntryEditorState extends State<ListEntryEditor> {
       ScoreFormat.point3 || ScoreFormat.smiley => (3.0, 3),
       ScoreFormat.heart => (1.0, 1),
     };
-    return _card(
+    return entryRatingPanel(
+      context,
       Column(
         children: [
           Text(
@@ -545,6 +549,7 @@ class _ListEntryEditorState extends State<ListEntryEditor> {
   }
 
   Widget _customListSection(ThadamColors colors) => ExpansionTile(
+    expansionAnimationStyle: context.thadamAnimationStyle,
     tilePadding: EdgeInsets.zero,
     expandedCrossAxisAlignment: CrossAxisAlignment.start,
     title: Text(
@@ -642,7 +647,10 @@ class _ListEntryEditorState extends State<ListEntryEditor> {
   Widget _dateTile(String label, Map<String, dynamic>? date, bool start) {
     final formatted = _dateLabel(date);
     return ListTile(
-      contentPadding: EdgeInsets.zero,
+      shape: entryDateShape(context),
+      contentPadding: context.thadamColors.minimal
+          ? const EdgeInsets.symmetric(horizontal: 12)
+          : EdgeInsets.zero,
       title: Text(label),
       subtitle: Text(formatted ?? 'Add date'),
       onTap: () => _pickDate(start),

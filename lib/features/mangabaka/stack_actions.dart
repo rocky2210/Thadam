@@ -98,6 +98,7 @@ class _StackActionsState extends State<_StackActions> {
         previous['has_followed'] == true) {
       final confirmed = await showDialog<bool>(
         context: context,
+        animationStyle: context.thadamAnimationStyle,
         builder: (ctx) => AlertDialog(
           title: const Text('Unsave and unfollow?'),
           content: const Text(

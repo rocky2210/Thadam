@@ -1,7 +1,8 @@
 part of 'shell.dart';
 
 class _Home extends StatefulWidget {
-  const _Home();
+  const _Home(this.library);
+  final _LibraryStore library;
   @override
   State<_Home> createState() => _HomeState();
 }
@@ -160,7 +161,13 @@ class _HomeState extends State<_Home> {
             for (final format in _formats.entries.take(5)) ...[
               HomeSectionHeader(
                 format.value.toUpperCase(),
-                onTap: () => _open(context, _Catalog(initialType: format.key)),
+                onTap: () => _open(
+                  context,
+                  _Catalog(
+                    initialType: format.key,
+                    browseStore: widget.library,
+                  ),
+                ),
               ),
               section(
                 format.key,

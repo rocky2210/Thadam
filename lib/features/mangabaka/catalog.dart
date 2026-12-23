@@ -103,12 +103,29 @@ MediaItem _item(Json series) => MediaItem(
   averageScore: (series['rating'] as num?)?.toDouble(),
 );
 
-Widget _card(BuildContext context, Json row, {bool grid = true}) {
+Widget _card(
+  BuildContext context,
+  Json row, {
+  bool grid = true,
+  bool browse = false,
+  String? listStatus,
+}) {
   final series = object(row['series'] ?? row);
   final item = _item(series);
   void open() => _open(context, _Details(series));
-  if (grid) return BrowseMediaCard(item: item, onTap: open);
-  final tile = BrowseListRow(item: item, onTap: open);
+  if (grid)
+    return BrowseMediaCard(
+      browse: browse,
+      listStatus: listStatus,
+      item: item,
+      onTap: open,
+    );
+  final tile = BrowseListRow(
+    browse: browse,
+    listStatus: listStatus,
+    item: item,
+    onTap: open,
+  );
   if (row['note'] == null) return tile;
   return Column(
     crossAxisAlignment: CrossAxisAlignment.start,
@@ -135,12 +152,18 @@ const _cardStates = {
 };
 
 class _Catalog extends StatefulWidget {
-  final _LibraryStore? store;
+  final _LibraryStore? store, browseStore;
   final String? initialType;
   final List<Json>? lists;
   final Future<void> Function()? reloadLists;
   bool get library => store != null;
-  const _Catalog({this.store, this.initialType, this.lists, this.reloadLists});
+  const _Catalog({
+    this.store,
+    this.browseStore,
+    this.initialType,
+    this.lists,
+    this.reloadLists,
+  });
   @override
   State<_Catalog> createState() => _CatalogState();
 }
@@ -162,7 +185,7 @@ class _CatalogState extends State<_Catalog>
   @override
   void initState() {
     super.initState();
-    tabs = TabController(
+    tabs = ThadamTabController(
       length: _tabs.length,
       vsync: this,
       initialIndex: lastDefaultTab,
@@ -185,6 +208,7 @@ class _CatalogState extends State<_Catalog>
     setState(() {
       if (preferred != preferredStyle) {
         gridOverride = null;
+        minimalGridOverride = null;
         preferred = preferredStyle;
       }
     });
@@ -209,8 +233,10 @@ class _CatalogState extends State<_Catalog>
     ]);
   }
 
-  bool? gridOverride;
-  bool get grid => gridOverride ?? (!widget.library || preferred.isGrid);
+  bool? gridOverride, minimalGridOverride;
+  bool get grid => SettingsManager().minimalDesign
+      ? minimalGridOverride ?? preferred.isGrid
+      : gridOverride ?? (!widget.library || preferred.isGrid);
   void toggleSearch() {
     setState(() => searchOpen = !searchOpen);
     if (searchOpen) {
@@ -249,6 +275,7 @@ class _CatalogState extends State<_Catalog>
     bool onlyPrivate = privateOnly;
     showModalBottomSheet<void>(
       context: context,
+      sheetAnimationStyle: context.thadamAnimationStyle,
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.transparent,
@@ -330,6 +357,7 @@ class _CatalogState extends State<_Catalog>
         children: [
           for (final option in options.entries)
             ThadamOutlineChip(
+              category: true,
               label: _sorts[option.key]!,
               icon: option.value,
               vibrant: true,
@@ -348,7 +376,25 @@ class _CatalogState extends State<_Catalog>
     );
   }
 
-  Widget browseResults() => _Pages(
+  Widget browseResults() {
+    final store = widget.browseStore;
+    if (store == null ||
+        !SettingsManager().minimalDesign ||
+        !SettingsManager().minimalBrowseStatus) {
+      return _browsePages(const {});
+    }
+    store.ensureLoaded();
+    return ListenableBuilder(
+      listenable: store,
+      builder: (context, _) => _browsePages({
+        for (final row in store.entries)
+          row['series']['id']: _cardStates[row['entry']['state']] ?? 'CURRENT',
+      }),
+    );
+  }
+
+  Widget _browsePages(Map<int, String> statuses) => _Pages(
+    statuses: statuses,
     top100: sort == 'top100',
     key: ValueKey((query, type, publication, sort)),
     path: '/v2/series/search',
@@ -383,7 +429,11 @@ class _CatalogState extends State<_Catalog>
       backgroundColor: context.thadamColors.background,
       appBar: AppBar(
         backgroundColor: context.thadamColors.background,
-        toolbarHeight: custom ? 56 : 76,
+        toolbarHeight: custom
+            ? 56
+            : context.thadamColors.minimal
+            ? 64
+            : 76,
         titleSpacing: 16,
         actionsIconTheme: IconThemeData(
           color: context.thadamColors.textMuted,
@@ -406,7 +456,7 @@ class _CatalogState extends State<_Catalog>
                     overflow: TextOverflow.ellipsis,
                     style: AppTypography.sans(
                       color: context.thadamColors.text,
-                      fontSize: 26,
+                      fontSize: context.thadamColors.minimal ? 21 : 26,
                     ),
                   ),
                   const SizedBox(height: 3),
@@ -479,7 +529,13 @@ class _CatalogState extends State<_Catalog>
                         first: (LucideIcons.layout_grid, 'Grid view'),
                         second: (LucideIcons.list, 'List view'),
                         firstSelected: grid,
-                        onChanged: (v) => setState(() => gridOverride = v),
+                        onChanged: (v) => setState(() {
+                          if (SettingsManager().minimalDesign) {
+                            minimalGridOverride = v;
+                          } else {
+                            gridOverride = v;
+                          }
+                        }),
                       ),
                       if (privateOnly) ...[
                         const SizedBox(width: 10),
@@ -589,7 +645,10 @@ class _CatalogState extends State<_Catalog>
                     ),
                   ),
                 if (store != null && !store.ready && store.error == null)
-                  const LinearProgressIndicator(),
+                  if (context.thadamColors.minimal)
+                    const Center(child: Text('Loading library…'))
+                  else
+                    const LinearProgressIndicator(),
                 if (store?.error != null) _retry(store!.error, refreshLibrary),
                 Expanded(
                   child: library
@@ -632,6 +691,7 @@ class _Pages extends StatefulWidget {
   final bool grid;
   final bool top100;
   final List<Json>? libraryRows;
+  final Map<int, String> statuses;
   final Future<void> Function()? refresh;
   final String emptyLabel;
   bool get library => libraryRows != null;
@@ -643,6 +703,7 @@ class _Pages extends StatefulWidget {
     this.grid = false,
     this.top100 = false,
     this.libraryRows,
+    this.statuses = const {},
     this.refresh,
     this.emptyLabel = 'No results',
   });
@@ -765,13 +826,20 @@ class _PagesState extends State<_Pages> {
 
   Widget tile(Json row, AppListStyle style) {
     if (!widget.library) {
-      if (style == AppListStyle.coverOnlyGrid) {
+      if (!SettingsManager().minimalDesign &&
+          style == AppListStyle.coverOnlyGrid) {
         return GestureDetector(
           onTap: () => _open(context, _Details(row)),
           child: _poster(row),
         );
       }
-      return _card(context, row, grid: widget.grid);
+      return _card(
+        context,
+        row,
+        grid: widget.grid,
+        browse: true,
+        listStatus: widget.statuses[row['id']],
+      );
     }
     final series = object(row['series']);
     final entry = object(row['entry']);
@@ -903,20 +971,16 @@ class _PagesState extends State<_Pages> {
               return IgnorePointer(
                 ignoring: !visible,
                 child: AnimatedSlide(
-                  duration: AppMotion.fast,
+                  duration: AppMotion.duration(AppMotion.fast),
                   offset: visible ? Offset.zero : const Offset(0, 1.6),
                   child: AnimatedOpacity(
-                    duration: AppMotion.fast,
+                    duration: AppMotion.duration(AppMotion.fast),
                     opacity: visible ? 1 : 0,
                     child: FloatingActionButton.small(
                       heroTag: null,
                       tooltip: 'Back to top',
                       onPressed: visible
-                          ? () => scroll.animateTo(
-                              0,
-                              duration: const Duration(milliseconds: 320),
-                              curve: Curves.easeOutCubic,
-                            )
+                          ? () => AppMotion.backToTop(scroll)
                           : null,
                       backgroundColor: colors.surface,
                       foregroundColor: colors.accent,

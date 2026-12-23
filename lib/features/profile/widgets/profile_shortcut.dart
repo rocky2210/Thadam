@@ -1,6 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
-import 'package:thadam/core/constants/app_constants.dart';
 import 'package:thadam/core/theme/thadam_colors.dart';
 import 'package:thadam/core/theme/app_typography.dart';
 
@@ -33,36 +31,55 @@ class ProfileShortcutGrid extends StatelessWidget {
             ),
         ];
     assert(cells.length == 4);
-    Widget cell(int index) {
-      final (icon, title, subtitle, onTap) = cells[index];
-      return Expanded(
-        child: ProfileShortcut(
-          icon: icon,
-          title: title,
-          subtitle: subtitle,
-          onTap: onTap,
-        ),
+    final colors = context.thadamColors;
+    if (colors.minimal) {
+      return Column(
+        children: [
+          Divider(
+            indent: 16,
+            endIndent: 16,
+            height: 12,
+            thickness: .5,
+            color: colors.border,
+          ),
+          for (final (icon, title, _, onTap) in cells)
+            ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+              minTileHeight: 48,
+              minLeadingWidth: 24,
+              horizontalTitleGap: 14,
+              leading: Icon(icon, color: colors.textMuted, size: 21),
+              title: Text(
+                title,
+                style: AppTypography.sans(color: colors.text, fontSize: 15),
+              ),
+              onTap: onTap,
+            ),
+          Divider(
+            indent: 16,
+            endIndent: 16,
+            height: 12,
+            thickness: .5,
+            color: colors.border,
+          ),
+        ],
       );
     }
-
-    // Measure the tallest shortcut once for both rows, including wrapped text.
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: IntrinsicHeight(
-        child: Row(
-          spacing: 8,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (var column = 0; column < 2; column++)
-              Expanded(
-                child: Column(
-                  spacing: 8,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [cell(column), cell(column + 2)],
-                ),
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final (icon, title, subtitle, onTap) in cells)
+            Expanded(
+              child: ProfileShortcut(
+                icon: icon,
+                title: title,
+                subtitle: subtitle,
+                onTap: onTap,
               ),
-          ],
-        ),
+            ),
+        ],
       ),
     );
   }
@@ -85,52 +102,42 @@ class ProfileShortcut extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.thadamColors;
-    final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(AppConstants.cardRadius),
-      side: BorderSide(color: colors.border, width: 0.5),
-    );
-
-    return Material(
-      color: colors.surface,
-      shape: shape,
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
-          child: Row(
+    final radius = BorderRadius.circular(14);
+    return Tooltip(
+      message: subtitle,
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: radius,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, color: colors.textMuted, size: 20),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: AppTypography.sans(
-                        color: colors.text,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle,
-                      style: AppTypography.sans(
-                        color: colors.textMuted,
-                        fontSize: 11,
-                      ),
-                    ),
-                  ],
+              Ink(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: colors.surface,
+                  borderRadius: radius,
+                  border: Border.all(color: colors.border, width: 0.75),
                 ),
+                child: Icon(icon, color: colors.textMuted, size: 21),
               ),
-              const SizedBox(width: 4),
-              Icon(
-                LucideIcons.chevron_right,
-                color: colors.textMuted,
-                size: 14,
+              const SizedBox(height: 6),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 3),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    style: AppTypography.sans(
+                      color: colors.textMuted,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
               ),
             ],
           ),

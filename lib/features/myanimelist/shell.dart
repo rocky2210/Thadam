@@ -91,7 +91,7 @@ class _ShellState extends State<MyAnimeListShell> {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: Listenable.merge([settings, malClient]),
     builder: (context, _) {
-      final floating = settings.navBarStyle == NavBarStyle.floating;
+      final floating = settings.floatingNavigation;
       return Scaffold(
         extendBody: floating,
         body: IndexedStack(

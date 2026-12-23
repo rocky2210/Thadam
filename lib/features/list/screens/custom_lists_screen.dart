@@ -1,3 +1,4 @@
+import 'package:thadam/core/motion/app_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:thadam/core/di/service_locator.dart';
@@ -65,7 +66,7 @@ class _CustomListsScreenState extends State<CustomListsScreen>
     return _statuses.indexOf(status).clamp(0, _statuses.length - 1);
   }
 
-  late final _tabs = TabController(
+  late final _tabs = ThadamTabController(
     length: _statuses.length,
     vsync: this,
     initialIndex: _defaultTabIndex,
@@ -88,11 +89,7 @@ class _CustomListsScreenState extends State<CustomListsScreen>
   void _scrollToTop() {
     final controller = _activeScroll;
     if (controller.positions.length != 1) return;
-    controller.animateTo(
-      0,
-      duration: const Duration(milliseconds: 320),
-      curve: Curves.easeOutCubic,
-    );
+    AppMotion.backToTop(controller);
   }
 
   late bool _isAnime = widget.isAnime;

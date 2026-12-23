@@ -3,10 +3,10 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:app_links/app_links.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
+import 'package:thadam/core/constants/oauth_client_ids.dart';
 import 'package:thadam/features/auth/services/account_identity_cache.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -31,7 +31,7 @@ final malClient = MyAnimeListClient._();
 
 class MyAnimeListClient extends ChangeNotifier {
   MyAnimeListClient._();
-  String _clientId = const String.fromEnvironment('MAL_CLIENT_ID');
+  String get _clientId => OAuthClientIds.myAnimeList;
   static const _redirect = 'thadam://auth';
   static const _sessionKey = 'myanimelist.session';
   static const _pendingKey = 'myanimelist.pkce';
@@ -54,19 +54,6 @@ class MyAnimeListClient extends ChangeNotifier {
   int get _now => DateTime.now().millisecondsSinceEpoch ~/ 1000;
 
   Future<void> init() async {
-    if (_clientId.isEmpty) {
-      try {
-        _clientId =
-            await const MethodChannel(
-              'dev.thadam.client/mal',
-            ).invokeMethod<String>('clientId') ??
-            '';
-      } on PlatformException {
-        error = 'Could not read the Android MyAnimeList configuration.';
-      } on MissingPluginException {
-        // Non-Android builds can supply MAL_CLIENT_ID using --dart-define.
-      }
-    }
     try {
       final raw = await _storage.read(key: _sessionKey);
       if (raw != null) {

@@ -13,6 +13,7 @@ void _showChapterToast(BuildContext context, Json series, num chapter) {
 Future<void> _edit(BuildContext context, Json series, Json? entry) async {
   final chapter = await showModalBottomSheet<num>(
     context: context,
+    sheetAnimationStyle: context.thadamAnimationStyle,
     isScrollControlled: true,
     enableDrag: false,
     useSafeArea: true,
@@ -53,6 +54,7 @@ class _EditorState extends State<_Editor> {
     if (remove) {
       final confirmed = await showDialog<bool>(
         context: context,
+        animationStyle: context.thadamAnimationStyle,
         builder: (ctx) => AlertDialog(
           title: const Text('Remove from library?'),
           content: const Text(
@@ -154,6 +156,7 @@ class _EditorState extends State<_Editor> {
     var text = value(key).toString();
     final result = await showDialog<num>(
       context: context,
+      animationStyle: context.thadamAnimationStyle,
       builder: (ctx) => AlertDialog(
         title: Text(title),
         content: Form(
@@ -215,7 +218,10 @@ class _EditorState extends State<_Editor> {
         .split('T')
         .first;
     return ListTile(
-      contentPadding: EdgeInsets.zero,
+      shape: entryDateShape(context),
+      contentPadding: context.thadamColors.minimal
+          ? const EdgeInsets.symmetric(horizontal: 12)
+          : EdgeInsets.zero,
       title: Text(label),
       subtitle: Text(value ?? 'Not set'),
       trailing: value == null
@@ -306,7 +312,7 @@ class _EditorState extends State<_Editor> {
             widget.series['final_volume'],
           ),
           _heading(context, 'Your rating'),
-          entryPanel(
+          entryRatingPanel(
             context,
             Column(
               children: [
@@ -321,7 +327,9 @@ class _EditorState extends State<_Editor> {
               ],
             ),
           ),
+          if (colors.minimal) Divider(color: colors.border, height: 24),
           ExpansionTile(
+            expansionAnimationStyle: context.thadamAnimationStyle,
             title: _heading(context, 'My Lists'),
             tilePadding: EdgeInsets.zero,
             children: [
@@ -351,6 +359,7 @@ class _EditorState extends State<_Editor> {
             ],
           ),
           ExpansionTile(
+            expansionAnimationStyle: context.thadamAnimationStyle,
             title: _heading(context, 'Details & history'),
             tilePadding: EdgeInsets.zero,
             children: [

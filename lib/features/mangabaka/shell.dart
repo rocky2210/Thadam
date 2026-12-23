@@ -75,9 +75,9 @@ class _ShellState extends State<MangaBakaShell> {
   late final visited = {page};
 
   Widget screen(AppStartPage tab) => switch (tab) {
-    AppStartPage.home => const _Home(),
+    AppStartPage.home => _Home(library),
     AppStartPage.list => _Catalog(store: library),
-    AppStartPage.browse => const _Catalog(),
+    AppStartPage.browse => _Catalog(browseStore: library),
     AppStartPage.profile => _Profile(library),
     AppStartPage.calendar => const SizedBox.shrink(),
   };
@@ -85,7 +85,7 @@ class _ShellState extends State<MangaBakaShell> {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: Listenable.merge([settings, mangaBaka]),
     builder: (context, _) {
-      final floating = settings.navBarStyle == NavBarStyle.floating;
+      final floating = settings.floatingNavigation;
       return Scaffold(
         extendBody: floating,
         body: IndexedStack(

@@ -51,7 +51,7 @@ class _LibraryState extends State<_Library>
   bool searching = false;
   final _filtersByType = <bool, _Choices>{true: {}, false: {}};
   _Choices get filters => _filtersByType[anime]!;
-  bool? grid;
+  bool? grid, minimalGrid;
   final search = TextEditingController();
   final updates = <String>{};
   late int lastInitial = initial;
@@ -69,7 +69,7 @@ class _LibraryState extends State<_Library>
     }
   }
 
-  late final tabs = TabController(
+  late final tabs = ThadamTabController(
     length: 7,
     vsync: this,
     initialIndex: initial,
@@ -135,7 +135,7 @@ class _LibraryState extends State<_Library>
     final preferred = anime
         ? settings.resolvedAnimeListStyle
         : settings.resolvedMangaListStyle;
-    final useGrid = grid ?? preferred.isGrid;
+    final useGrid = (context.thadamColors.minimal ? minimalGrid : grid) ?? preferred.isGrid;
     final style = useGrid == preferred.isGrid
         ? preferred
         : useGrid
@@ -177,12 +177,25 @@ class _LibraryState extends State<_Library>
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      _styleToggle(useGrid, (v) => setState(() => grid = v)),
+                      _styleToggle(
+                        useGrid,
+                        (v) => setState(() {
+                          if (context.thadamColors.minimal) {
+                            minimalGrid = v;
+                          } else {
+                            grid = v;
+                          }
+                        }),
+                      ),
                       _typeToggle(
                         anime,
                         (v) => setState(() {
                           anime = v;
-                          grid = null;
+                          if (context.thadamColors.minimal) {
+                            minimalGrid = null;
+                          } else {
+                            grid = null;
+                          }
                           lastInitial = initial;
                           tabs.index = initial;
                         }),
@@ -358,11 +371,7 @@ class _LibraryTabState extends State<_LibraryTab> {
         listenable: scroll,
         builder: (context, _) => ListBackToTopButton(
           visible: scroll.hasClients && scroll.offset > 240,
-          onPressed: () => scroll.animateTo(
-            0,
-            duration: const Duration(milliseconds: 320),
-            curve: Curves.easeOutCubic,
-          ),
+          onPressed: () => AppMotion.backToTop(scroll),
           heroTag: 'mal-list-${identityHashCode(scroll)}',
         ),
       ),

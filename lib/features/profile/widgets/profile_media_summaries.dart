@@ -29,7 +29,10 @@ class ProfileMediaSummaries extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 12),
+        if (context.thadamColors.minimal)
+          Divider(color: context.thadamColors.border, height: 12, thickness: .5)
+        else
+          const SizedBox(height: 12),
         ProfileMediaSummaryCard(
           title: 'Manga',
           icon: LucideIcons.book_open,
@@ -76,21 +79,27 @@ class ProfileMediaSummaryCard extends StatelessWidget {
     final titleCount = MaterialLocalizations.of(context).formatDecimal(count);
     final score = (mean ?? 0) > 0 ? mean! / 10 : null;
     return Material(
-      color: colors.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppConstants.cardRadius),
-        side: BorderSide(color: colors.border),
-      ),
+      color: colors.minimal ? Colors.transparent : colors.surface,
+      shape: colors.minimal
+          ? const RoundedRectangleBorder()
+          : RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppConstants.cardRadius),
+              side: BorderSide(color: colors.border),
+            ),
       clipBehavior: Clip.antiAlias,
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: colors.minimal
+            ? const EdgeInsets.symmetric(vertical: 10)
+            : const EdgeInsets.all(14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
               children: [
-                Icon(icon, color: colors.accent, size: 18),
-                const SizedBox(width: 8),
+                if (!colors.minimal) ...[
+                  Icon(icon, color: colors.accent, size: 18),
+                  const SizedBox(width: 8),
+                ],
                 Expanded(
                   child: Text(
                     title,
@@ -133,17 +142,19 @@ class ProfileMediaSummaryCard extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 6),
-            LinearProgressIndicator(
-              value: ((score ?? 0) / 10).clamp(0.0, 1.0),
-              color: colors.star,
-              backgroundColor: colors.surfaceRaised,
-              borderRadius: BorderRadius.circular(4),
-              minHeight: 4,
-              semanticsLabel: 'Mean score',
-            ),
-            const SizedBox(height: 10),
-            Divider(height: 1, color: colors.border),
+            if (!colors.minimal) ...[
+              const SizedBox(height: 6),
+              LinearProgressIndicator(
+                value: ((score ?? 0) / 10).clamp(0.0, 1.0),
+                color: colors.star,
+                backgroundColor: colors.surfaceRaised,
+                borderRadius: BorderRadius.circular(4),
+                minHeight: 4,
+                semanticsLabel: 'Mean score',
+              ),
+              const SizedBox(height: 10),
+              Divider(height: 1, color: colors.border),
+            ],
             const SizedBox(height: 10),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,

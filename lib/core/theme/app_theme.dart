@@ -24,7 +24,11 @@ class AppTheme {
   static void applySystemOverlay(ThadamPalette p) =>
       SystemChrome.setSystemUIOverlayStyle(overlayFor(p));
 
-  static ThemeData build(ThadamPalette p, {required bool showTooltips}) {
+  static ThemeData build(
+    ThadamPalette p, {
+    required bool showTooltips,
+    bool minimal = false,
+  }) {
     final base = p.isDark
         ? ThemeData.dark(useMaterial3: true)
         : ThemeData.light(useMaterial3: true);
@@ -37,7 +41,9 @@ class AppTheme {
     );
 
     return base.copyWith(
-      extensions: [ThadamColors(p)],
+      extensions: [ThadamColors(p, minimal: minimal)],
+      splashFactory: minimal ? NoSplash.splashFactory : base.splashFactory,
+      highlightColor: minimal ? Colors.transparent : base.highlightColor,
       // Flutter merges the script-specific sizes with the color theme at lookup.
       typography: typography.copyWith(
         englishLike: typography.englishLike.apply(fontSizeFactor: .96),
@@ -79,11 +85,33 @@ class AppTheme {
       tooltipTheme: _tooltip(p, showTooltips),
       dialogTheme: _dialog(p),
       bottomSheetTheme: _bottomSheet(p),
-      appBarTheme: _appBar(p),
-      inputDecorationTheme: _inputDecoration(p),
+      appBarTheme: minimal
+          ? _appBar(p).copyWith(backgroundColor: p.surface, elevation: 0)
+          : _appBar(p),
+      inputDecorationTheme: minimal ? _inputDecoration(p).copyWith(
+        fillColor: p.background,
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(8),
+          borderSide: BorderSide(color: p.border),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(8),
+          borderSide: BorderSide(color: p.accent, width: 1.5),
+        ),
+      ) : _inputDecoration(p),
       chipTheme: _chip(p),
       cardTheme: _card(p),
       textButtonTheme: _textButton(p),
+      filledButtonTheme: minimal
+          ? FilledButtonThemeData(
+              style: FilledButton.styleFrom(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                animationDuration: Duration.zero,
+              ),
+            )
+          : base.filledButtonTheme,
       elevatedButtonTheme: _elevatedButton(p),
       floatingActionButtonTheme: _floatingActionButton(p),
       outlinedButtonTheme: _outlinedButton(p),
@@ -103,7 +131,14 @@ class AppTheme {
       snackBarTheme: _snackBar(p),
       popupMenuTheme: _popupMenu(p),
       listTileTheme: _listTile(p),
-      pageTransitionsTheme: _pageTransitions,
+      pageTransitionsTheme: minimal
+          ? PageTransitionsTheme(
+              builders: {
+                for (final platform in TargetPlatform.values)
+                  platform: const _InstantTransitions(),
+              },
+            )
+          : _pageTransitions,
     );
   }
 
@@ -148,14 +183,15 @@ class AppTheme {
     ),
   );
 
-  static BottomSheetThemeData _bottomSheet(ThadamPalette p) => BottomSheetThemeData(
-    backgroundColor: p.surface,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(
-        top: Radius.circular(AppConstants.largeRadius),
-      ),
-    ),
-  );
+  static BottomSheetThemeData _bottomSheet(ThadamPalette p) =>
+      BottomSheetThemeData(
+        backgroundColor: p.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(AppConstants.largeRadius),
+          ),
+        ),
+      );
 
   static AppBarTheme _appBar(ThadamPalette p) => AppBarTheme(
     backgroundColor: p.background,
@@ -202,16 +238,17 @@ class AppTheme {
     color: p.surface,
   );
 
-  static TextButtonThemeData _textButton(ThadamPalette p) => TextButtonThemeData(
-    style: TextButton.styleFrom(
-      foregroundColor: p.accent,
-      textStyle: AppTypography.display(fontSize: 14),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppConstants.pillRadius),
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-    ),
-  );
+  static TextButtonThemeData _textButton(ThadamPalette p) =>
+      TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: p.accent,
+          textStyle: AppTypography.display(fontSize: 14),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppConstants.pillRadius),
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+        ),
+      );
 
   static ElevatedButtonThemeData _elevatedButton(ThadamPalette p) =>
       ElevatedButtonThemeData(
@@ -338,4 +375,23 @@ class AppTheme {
       TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
     },
   );
+}
+
+class _InstantTransitions extends PageTransitionsBuilder {
+  const _InstantTransitions();
+
+  @override
+  Duration get transitionDuration => Duration.zero;
+
+  @override
+  Duration get reverseTransitionDuration => Duration.zero;
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) => child;
 }

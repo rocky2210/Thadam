@@ -10,9 +10,6 @@ class AppConstants {
   // AniList GraphQL endpoint
   static const String anilistGraphqlUrl = 'https://graphql.anilist.co';
 
-  // AniList OAuth
-  static const String anilistClientId = '53696';
-
   // Timing
   static const int networkTimeoutSeconds = 30;
   static const Duration debounceDelay = Duration(milliseconds: 400);

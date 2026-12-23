@@ -6,6 +6,9 @@ abstract final class SettingsKeys {
   static const String themeMode = 'ab_theme_mode';
   static const String darkThemeId = 'ab_dark_theme_id';
   static const String lightThemeId = 'ab_light_theme_id';
+  static const String minimalBrowseScores = 'ab_minimal_browse_scores';
+  static const String minimalBrowseStatus = 'ab_minimal_browse_status';
+  static const String minimalDesign = 'ab_minimal_design';
   static const String accentOverride = 'ab_accent_override';
   static const String displayFontFamily = 'ab_display_font_family';
   static const String streamingServices = 'ab_streaming_services';

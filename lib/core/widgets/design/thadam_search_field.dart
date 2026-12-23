@@ -25,8 +25,10 @@ class ThadamSearchField extends StatelessWidget {
 
     OutlineInputBorder border([BorderSide side = BorderSide.none]) =>
         OutlineInputBorder(
-          borderRadius: BorderRadius.circular(28),
-          borderSide: side,
+          borderRadius: BorderRadius.circular(colors.minimal ? 10 : 28),
+          borderSide: colors.minimal && side == BorderSide.none
+              ? BorderSide(color: colors.border)
+              : side,
         );
 
     return TextField(

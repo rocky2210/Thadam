@@ -32,15 +32,19 @@ class _ThadamSpinnerState extends State<ThadamSpinner>
   );
 
   @override
-  void initState() {
-    super.initState();
-    if (widget.value == null) _controller.repeat();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncMotion();
   }
 
   @override
   void didUpdateWidget(covariant ThadamSpinner oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.value != null && _controller.isAnimating) {
+    _syncMotion();
+  }
+
+  void _syncMotion() {
+    if (widget.value != null || MediaQuery.disableAnimationsOf(context)) {
       _controller.stop();
     } else if (widget.value == null && !_controller.isAnimating) {
       _controller.repeat();
@@ -62,6 +66,14 @@ class _ThadamSpinnerState extends State<ThadamSpinner>
     final strokeWidth =
         widget.strokeWidth ?? (widget.size * 0.11).clamp(2.0, 3.8);
 
+    if (widget.value == null && MediaQuery.disableAnimationsOf(context)) {
+      return Icon(
+        Icons.more_horiz,
+        size: widget.size,
+        color: color,
+        semanticLabel: 'Loading',
+      );
+    }
     return SizedBox(
       width: widget.size,
       height: widget.size,

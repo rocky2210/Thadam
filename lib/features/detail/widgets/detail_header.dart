@@ -38,12 +38,37 @@ TabBar detailTabBar(
   tabs: labels.map((tab) => Tab(text: tab)).toList(),
 );
 
+Widget detailGenres(ThadamColors colors, List<(String, VoidCallback?)> genres) {
+  return Wrap(
+    crossAxisAlignment: WrapCrossAlignment.center,
+    children: [
+      for (final (index, genre) in genres.indexed)
+        InkWell(
+          onTap: genre.$2,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 5),
+            child: Text(
+              genre.$1 + (index == genres.length - 1 ? '' : '  ·  '),
+              style: AppTypography.sans(color: colors.textMuted, fontSize: 14),
+            ),
+          ),
+        ),
+    ],
+  );
+}
+
 Widget detailBadge(
   ThadamColors colors,
   String label,
   Color tint,
   IconData icon,
 ) {
+  if (colors.minimal) {
+    return Text(
+      label,
+      style: AppTypography.sans(color: colors.textMuted, fontSize: 13),
+    );
+  }
   return Container(
     padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
     decoration: BoxDecoration(
@@ -79,16 +104,18 @@ Widget detailCover(
   bool anime = false,
 }) {
   final cover = Container(
-    width: 104,
-    height: 148,
-    padding: const EdgeInsets.all(2),
+    width: colors.minimal ? 86 : 104,
+    height: colors.minimal ? 124 : 148,
+    padding: EdgeInsets.all(colors.minimal ? 1 : 2),
     decoration: BoxDecoration(
       color: colors.surfaceRaised,
-      borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: colors.accent.withValues(alpha: .65)),
+      borderRadius: BorderRadius.circular(colors.minimal ? 7 : 16),
+      border: colors.minimal
+          ? Border.all(color: colors.border)
+          : Border.all(color: colors.accent.withValues(alpha: .65)),
     ),
     child: ClipRRect(
-      borderRadius: BorderRadius.circular(13),
+      borderRadius: BorderRadius.circular(colors.minimal ? 6 : 13),
       child: coverUrl.isNotEmpty
           ? ThadamMediaImage(
               isAdult: adult,

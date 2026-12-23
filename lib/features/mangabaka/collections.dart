@@ -8,6 +8,7 @@ Future<void> _createList(
   bool private = false;
   final accepted = await showDialog<bool>(
     context: context,
+    animationStyle: context.thadamAnimationStyle,
     builder: (ctx) => StatefulBuilder(
       builder: (context, update) => AlertDialog(
         title: const Text('New list'),
@@ -151,6 +152,9 @@ class _StacksState extends State<_Stacks> {
 
   @override
   Widget build(BuildContext context) => DefaultTabController(
+    animationDuration: context.thadamColors.minimal
+        ? Duration.zero
+        : kTabScrollDuration,
     length: groups.length,
     child: Builder(
       builder: (context) => Scaffold(

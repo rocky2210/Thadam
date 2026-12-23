@@ -58,7 +58,10 @@ class CatalogFilters extends StatelessWidget {
                 Expanded(
                   child: Text(
                     'Filters',
-                    style: AppTypography.sans(color: colors.text, fontSize: 24),
+                    style: AppTypography.sans(
+                      color: colors.text,
+                      fontSize: colors.minimal ? 20 : 24,
+                    ),
                   ),
                 ),
                 IconButton(
@@ -88,7 +91,11 @@ class CatalogFilters extends StatelessWidget {
                     child: OutlinedButton(
                       style: OutlinedButton.styleFrom(
                         minimumSize: const Size(0, 44),
-                        shape: const StadiumBorder(),
+                        shape: colors.minimal
+                            ? RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(6),
+                              )
+                            : const StadiumBorder(),
                         side: BorderSide(
                           color: colors.text.withValues(alpha: .29),
                         ),
@@ -102,7 +109,11 @@ class CatalogFilters extends StatelessWidget {
                     child: FilledButton(
                       style: FilledButton.styleFrom(
                         minimumSize: const Size(0, 44),
-                        shape: const StadiumBorder(),
+                        shape: colors.minimal
+                            ? RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(6),
+                              )
+                            : const StadiumBorder(),
                       ),
                       onPressed: onApply,
                       child: const Text('Apply Filters'),

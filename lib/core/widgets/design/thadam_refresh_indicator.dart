@@ -154,7 +154,8 @@ class ThadamRefreshIndicatorState extends State<ThadamRefreshIndicator>
       newValue = math.max(newValue, 1.0 / _kDragSizeFactorLimit);
     }
     _positionController.value = clampDouble(newValue, 0.0, 1.0);
-    if (_status == _ThadamRefreshStatus.drag && _positionController.value >= 1.0) {
+    if (_status == _ThadamRefreshStatus.drag &&
+        _positionController.value >= 1.0) {
       _status = _ThadamRefreshStatus.armed;
     }
   }
@@ -164,7 +165,9 @@ class ThadamRefreshIndicatorState extends State<ThadamRefreshIndicator>
     _status = _ThadamRefreshStatus.snap;
     await _positionController.animateTo(
       1.0 / _kDragSizeFactorLimit,
-      duration: const Duration(milliseconds: 150),
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 150),
       curve: Curves.easeOut,
     );
     if (mounted) setState(() => _status = _ThadamRefreshStatus.refresh);
@@ -184,12 +187,16 @@ class ThadamRefreshIndicatorState extends State<ThadamRefreshIndicator>
       case _ThadamRefreshStatus.done:
         await _scaleController.animateTo(
           1.0,
-          duration: _kIndicatorScaleDuration,
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : _kIndicatorScaleDuration,
         );
       case _ThadamRefreshStatus.canceled:
         await _positionController.animateTo(
           0.0,
-          duration: _kIndicatorScaleDuration,
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : _kIndicatorScaleDuration,
         );
       default:
         break;
@@ -208,7 +215,8 @@ class ThadamRefreshIndicatorState extends State<ThadamRefreshIndicator>
   Widget build(BuildContext context) {
     final colors = context.thadamColors;
     final bool showIndeterminate =
-        _status == _ThadamRefreshStatus.refresh || _status == _ThadamRefreshStatus.done;
+        _status == _ThadamRefreshStatus.refresh ||
+        _status == _ThadamRefreshStatus.done;
 
     return Stack(
       children: [

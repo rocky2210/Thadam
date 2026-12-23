@@ -17,6 +17,56 @@ class _SpotlightHero extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.thadamColors;
 
+    if (colors.minimal) {
+      final metadata = [
+        if (item.format != null) item.format!.replaceAll('_', ' '),
+        if (item.type != 'MANGA' && (item.episodes ?? 0) > 0)
+          '${item.episodes} episodes',
+        if ((item.chapters ?? 0) > 0) '${item.chapters} chapters',
+        if ((item.averageScore ?? 0) > 0)
+          '★ ${(item.averageScore! / 10).toStringAsFixed(1)}',
+      ];
+      return ThadamTappable(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: ThadamMediaImage(
+                    isAdult: item.isAdult,
+                    imageUrl: item.bannerImage ?? item.coverImage,
+                    fit: BoxFit.cover,
+                    fadeInDuration: Duration.zero,
+                    fadeOutDuration: Duration.zero,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                item.title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.display(color: colors.text, fontSize: 20),
+              ),
+              if (metadata.isNotEmpty)
+                Text(
+                  metadata.join(' · '),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.sans(
+                    color: colors.textMuted,
+                    fontSize: 13,
+                  ),
+                ),
+            ],
+          ),
+        ),
+      );
+    }
     return ThadamTappable(
       onTap: onTap,
       child: Container(
@@ -146,6 +196,7 @@ class _FeaturedCarouselState extends State<FeaturedCarousel>
     WidgetsBinding.instance.addObserver(this);
     _timer = Timer.periodic(const Duration(seconds: 5), (_) {
       if (!mounted ||
+          MediaQuery.disableAnimationsOf(context) ||
           !_resumed ||
           widget.items.length < 2 ||
           !_controller.hasClients ||
@@ -179,7 +230,9 @@ class _FeaturedCarouselState extends State<FeaturedCarousel>
   Widget build(BuildContext context) => Column(
     children: [
       SizedBox(
-        height: 220,
+        height: context.thadamColors.minimal
+            ? 148 + MediaQuery.textScalerOf(context).scale(46)
+            : 220,
         child: PageView.builder(
           controller: _controller,
           itemCount: widget.items.length,
@@ -198,7 +251,9 @@ class _FeaturedCarouselState extends State<FeaturedCarousel>
             children: [
               for (var i = 0; i < widget.items.length; i++)
                 AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
+                  duration: context.thadamColors.minimal
+                      ? Duration.zero
+                      : const Duration(milliseconds: 200),
                   margin: const EdgeInsets.symmetric(horizontal: 3),
                   width: i == _index ? 16 : 5,
                   height: 5,

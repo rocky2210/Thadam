@@ -7,6 +7,81 @@ import 'package:flutter/material.dart';
 import 'package:thadam/core/widgets/design/thadam_spinner.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 
+class MinimalCalendarDay extends StatelessWidget {
+  const MinimalCalendarDay({
+    super.key,
+    required this.date,
+    required this.selected,
+    required this.count,
+    required this.onTap,
+  });
+
+  final DateTime date;
+  final bool selected;
+  final int? count;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.thadamColors;
+    final today = DateUtils.isSameDay(date, DateTime.now());
+    final local = MaterialLocalizations.of(context);
+    final diameter = MediaQuery.textScalerOf(context).scale(14) + 19;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: [
+        local.formatMediumDate(date),
+        if (today) 'Today',
+        if (count != null) '$count shows',
+      ].join(', '),
+      child: InkWell(
+        onTap: onTap,
+        child: ExcludeSemantics(
+          child: SizedBox(
+            width: diameter + 6,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  local.narrowWeekdays[date.weekday % 7],
+                  style: AppTypography.sans(
+                    color: colors.textMuted,
+                    fontSize: 11,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Container(
+                  width: diameter,
+                  height: diameter,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: selected ? colors.accent : null,
+                    border: today ? Border.all(color: colors.accent) : null,
+                  ),
+                  child: Text(
+                    '${date.day}',
+                    style: AppTypography.sans(
+                      color: selected ? colors.onAccent : colors.text,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 14,
+                    ),
+                  ),
+                ),
+                Text(
+                  count == null ? '' : '$count',
+                  style: AppTypography.sans(color: colors.accent, fontSize: 10),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class ScheduleReleaseCard extends StatelessWidget {
   const ScheduleReleaseCard({
     super.key,
@@ -42,6 +117,57 @@ class ScheduleReleaseCard extends StatelessWidget {
     final format = item.media.format?.replaceAll('_', ' ');
     final remaining = item.episode - (progress ?? 0) - (aired ? 0 : 1);
 
+    if (colors.minimal) {
+      return ListTile(
+        contentPadding: EdgeInsets.zero,
+        onTap: onTap,
+        leading: ClipRRect(
+          borderRadius: BorderRadius.circular(6),
+          child: SizedBox.square(
+            dimension: 48,
+            child: _poster(context, colors),
+          ),
+        ),
+        title: Text(
+          item.media.title,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: AppTypography.sans(
+            color: aired ? colors.textMuted : colors.text,
+            fontSize: 15,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        subtitle: Text(
+          [
+            if (item.episode > 0) 'Ep ${item.episode}',
+            if (watched) 'Watched' else if (aired && !timeUnknown) 'Aired',
+            if (item.episode <= 0 && format != null) format,
+          ].join(' · '),
+          style: AppTypography.sans(color: colors.textMuted, fontSize: 13),
+        ),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (onMarkWatched != null || saving)
+              IconButton(
+                tooltip: 'Mark watched',
+                onPressed: saving ? null : onMarkWatched,
+                icon: saving
+                    ? const ThadamSpinner(size: 16)
+                    : Icon(LucideIcons.check, size: 18, color: colors.accent),
+              ),
+            Text(
+              timeUnknown ? 'TBA' : time,
+              style: AppTypography.sans(
+                color: aired ? colors.textMuted : colors.text,
+                fontSize: 13,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
     return Material(
       color: colors.surface,
       clipBehavior: Clip.antiAlias,
@@ -193,7 +319,7 @@ class ScheduleReleaseCard extends StatelessWidget {
       fit: StackFit.expand,
       children: [
         cover,
-        if (item.episode > 0)
+        if (!colors.minimal && item.episode > 0)
           Positioned(
             left: 5,
             bottom: 5,

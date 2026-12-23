@@ -31,21 +31,30 @@ class _ThadamNavItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.thadamColors;
 
-    Widget child = AnimatedContainer(
-      duration: AppMotion.base,
-      curve: AppMotion.overshoot,
-      width: 44,
-      height: 44,
-      decoration: BoxDecoration(
-        color: selected ? colors.accent : Colors.transparent,
-        shape: BoxShape.circle,
-      ),
-      child: Icon(
-        navigationPageIcon(page),
-        size: 20,
-        color: selected ? colors.onAccent : colors.textMuted,
-      ),
-    );
+    Widget child = colors.minimal
+        ? SizedBox.square(
+            dimension: 48,
+            child: Icon(
+              navigationPageIcon(page),
+              size: 22,
+              color: selected ? colors.accent : colors.textMuted,
+            ),
+          )
+        : AnimatedContainer(
+            duration: AppMotion.base,
+            curve: AppMotion.overshoot,
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: selected ? colors.accent : Colors.transparent,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              navigationPageIcon(page),
+              size: 20,
+              color: selected ? colors.onAccent : colors.textMuted,
+            ),
+          );
 
     if (expand) {
       child = Center(child: child);
@@ -114,8 +123,11 @@ class ThadamBottomNav extends StatelessWidget {
 
     if (!floating) {
       return Material(
-        color: colors.background,
-        child: SafeArea(top: false, child: SizedBox(height: 64, child: row)),
+        color: colors.minimal ? colors.surface : colors.background,
+        child: SafeArea(
+          top: false,
+          child: SizedBox(height: colors.minimal ? 56 : 64, child: row),
+        ),
       );
     }
 
@@ -180,7 +192,7 @@ extension ThadamNavPadding on BuildContext {
   /// When navigation is fixed (docked), standard bottom padding is returned since
   /// Scaffold stops above the fixed bar.
   double get bottomBarPadding {
-    final isFloating = SettingsManager().navBarStyle == NavBarStyle.floating;
+    final isFloating = SettingsManager().floatingNavigation;
     if (!isFloating) return 16.0;
     final viewBottom = MediaQuery.viewPaddingOf(this).bottom;
     return 96.0 + viewBottom;

@@ -61,7 +61,9 @@ Choose a theme, accent color, typography, and card or list layout. Set your star
 
 ## Run locally
 
-For MyAnimeList sign-in on Android, register the redirect URI `thadam://auth`. Set the environment variable `MAL_CLIENT_ID` or create an ignored `.env.mal` file in the project root containing `MAL_CLIENT_ID=your_client_id`. Android includes the client ID in the app. Keep client secrets out of the build.
+For sign-in, copy `.env.example` to `.env` in the project root and fill in the OAuth client IDs for AniList, MangaBaka and MyAnimeList. Android reads this ignored file at build time. Environment variables with the same names take precedence. Rebuild after changing IDs. On other platforms, pass `--dart-define-from-file=.env` to Flutter.
+
+Register `thadam://auth` for MyAnimeList and `thadam://mangabaka-auth` for MangaBaka. Client IDs are bundled in the app. Keep client secrets out of the build.
 
 With Flutter and the Android SDK installed, connect an Android device or start an emulator, then run the following commands from the project root.
 

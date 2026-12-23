@@ -25,11 +25,13 @@ class ProfileStatCard extends StatelessWidget {
 
     final card = Container(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(AppConstants.cardRadius),
-        border: Border.all(color: colors.border, width: 0.5),
-      ),
+      decoration: colors.minimal
+          ? null
+          : BoxDecoration(
+              color: colors.surface,
+              borderRadius: BorderRadius.circular(AppConstants.cardRadius),
+              border: Border.all(color: colors.border, width: 0.5),
+            ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

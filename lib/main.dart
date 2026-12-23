@@ -38,20 +38,28 @@ class _ThadamAppState extends State<ThadamApp> {
   int? _activeAccountId;
   int _shellRevision = 0;
 
-  String _lastFontKey = '';
+  (String, String, bool)? _lastAppearance;
 
   ThemeData _themeFor(ThadamPalette palette, bool showTooltips) {
-    final fontKey =
-        '${SettingsManager().displayFontFamily}_${SettingsManager().bodyFontFamily}';
-    if (_lastFontKey != fontKey) {
+    final settings = SettingsManager();
+    final appearance = (
+      settings.displayFontFamily,
+      settings.bodyFontFamily,
+      settings.minimalDesign,
+    );
+    if (_lastAppearance != appearance) {
       _cache.clear();
-      _lastFontKey = fontKey;
+      _lastAppearance = appearance;
     }
     final cached = _cache[palette.brightness];
     if (cached != null && cached.$1 == palette && cached.$2 == showTooltips) {
       return cached.$3;
     }
-    final theme = AppTheme.build(palette, showTooltips: showTooltips);
+    final theme = AppTheme.build(
+      palette,
+      showTooltips: showTooltips,
+      minimal: settings.minimalDesign,
+    );
     _cache[palette.brightness] = (palette, showTooltips, theme);
     return theme;
   }
@@ -125,6 +133,19 @@ class _ThadamAppState extends State<ThadamApp> {
           theme: _themeFor(_themes.lightPalette, settings.showTooltips),
           darkTheme: _themeFor(_themes.darkPalette, settings.showTooltips),
           themeMode: _themes.materialThemeMode,
+          themeAnimationDuration: settings.minimalDesign
+              ? Duration.zero
+              : kThemeAnimationDuration,
+          builder: (context, child) {
+            final media = MediaQuery.of(context);
+            return MediaQuery(
+              data: media.copyWith(
+                disableAnimations:
+                    settings.minimalDesign || media.disableAnimations,
+              ),
+              child: child!,
+            );
+          },
           home: AnnotatedRegion<SystemUiOverlayStyle>(
             value: AppTheme.overlayFor(_themes.current),
             child: settings.activeProvider == AppServiceProvider.myanimelist

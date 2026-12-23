@@ -7,6 +7,7 @@ void showThadamConfetti(
   BuildContext context, {
   Duration duration = const Duration(seconds: 3),
 }) {
+  if (MediaQuery.disableAnimationsOf(context)) return;
   final overlay = Overlay.of(context, rootOverlay: true);
   late final OverlayEntry entry;
   entry = OverlayEntry(builder: (_) => _ThadamConfetti(duration: duration));

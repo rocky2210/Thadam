@@ -125,6 +125,9 @@ class _Details extends StatelessWidget {
             .firstOrNull?['title'];
         return DefaultTabController(
           key: ValueKey((id, mangaBaka.generation)),
+          animationDuration: colors.minimal
+              ? Duration.zero
+              : kTabScrollDuration,
           length: labels.length,
           child: Scaffold(
             backgroundColor: colors.background,
@@ -342,18 +345,30 @@ class _Details extends StatelessWidget {
                                               padding: const EdgeInsets.only(
                                                 top: 14,
                                               ),
-                                              child: Wrap(
-                                                spacing: 6,
-                                                runSpacing: 6,
-                                                children: [
-                                                  for (final genre in genres)
-                                                    ThadamOutlineChip(
-                                                      label: genre['name'],
-                                                      compact: true,
-                                                      tint: colors.accent,
+                                              child: colors.minimal
+                                                  ? detailGenres(colors, [
+                                                      for (final genre
+                                                          in genres)
+                                                        (
+                                                          (genre['name'] ?? '')
+                                                              .toString(),
+                                                          null,
+                                                        ),
+                                                    ])
+                                                  : Wrap(
+                                                      spacing: 6,
+                                                      runSpacing: 6,
+                                                      children: [
+                                                        for (final genre
+                                                            in genres)
+                                                          ThadamOutlineChip(
+                                                            label:
+                                                                genre['name'],
+                                                            compact: true,
+                                                            tint: colors.accent,
+                                                          ),
+                                                      ],
                                                     ),
-                                                ],
-                                              ),
                                             ),
                                           if (series['description'] !=
                                               null) ...[

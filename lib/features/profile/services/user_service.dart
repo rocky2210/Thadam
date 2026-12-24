@@ -25,6 +25,38 @@ class UserService {
 
   UserService({required AnilistClient client}) : _client = client;
 
+  Future<List<Map<String, dynamic>>> statisticsEntries(
+    int viewerId, {
+    required bool anime,
+  }) async {
+    if (_client.viewerId != viewerId) throw StateError('Account changed');
+    final result = await _client.query(
+      r'''
+        query ProfileStatistics($id: Int!, $type: MediaType!) {
+          MediaListCollection(userId: $id, type: $type) {
+            lists {
+              entries {
+                id status progress progressVolumes
+                score(format: POINT_10_DECIMAL)
+                media { format isAdult }
+              }
+            }
+          }
+        }
+      ''',
+      variables: {'id': viewerId, 'type': anime ? 'ANIME' : 'MANGA'},
+    );
+    if (_client.viewerId != viewerId) throw StateError('Account changed');
+    // Entries can appear in both a status list and multiple custom lists.
+    final unique = <int, Map<String, dynamic>>{};
+    for (final list in result['MediaListCollection']['lists'] as List) {
+      for (final entry in list['entries'] as List) {
+        unique[entry['id']] = entry;
+      }
+    }
+    return unique.values.toList();
+  }
+
   static const _favoritesPageSize = 25;
 
   static String _favoriteConnection(

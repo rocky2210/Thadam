@@ -237,6 +237,12 @@ class _ActivityFeedState extends State<ActivityFeed>
   Widget _buildFeed(BuildContext context) {
     final actions = widget.interactions;
     final settings = SettingsManager();
+    final colors = context.thadamColors;
+    final selectedLabel =
+        ChipTheme.of(
+          context,
+        ).secondaryLabelStyle?.copyWith(color: colors.onAccent) ??
+        TextStyle(color: colors.onAccent);
     final items = [
       for (final post in _posts.values)
         if ((post.media == null || settings.allowsMedia(post.media!.isAdult)) &&
@@ -256,6 +262,9 @@ class _ActivityFeedState extends State<ActivityFeed>
                 child: FilterChip(
                   label: const Text('Unliked'),
                   selected: _unlikedOnly,
+                  selectedColor: colors.accent,
+                  checkmarkColor: colors.onAccent,
+                  labelStyle: _unlikedOnly ? selectedLabel : null,
                   onSelected: (selected) {
                     if (_scroll.hasClients) _scroll.jumpTo(0);
                     setState(() => _unlikedOnly = selected);
@@ -272,6 +281,9 @@ class _ActivityFeedState extends State<ActivityFeed>
                   child: ChoiceChip(
                     label: Text(filter.label(widget.scope)),
                     selected: filter == _filter,
+                    selectedColor: colors.accent,
+                    checkmarkColor: colors.onAccent,
+                    labelStyle: filter == _filter ? selectedLabel : null,
                     onSelected: (_) => _chooseFilter(filter),
                   ),
                 ),

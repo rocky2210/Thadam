@@ -1,6 +1,7 @@
 import 'package:thadam/core/widgets/design/thadam_confetti.dart';
 import 'dart:math' as math;
 import 'package:thadam/features/profile/widgets/profile_media_summaries.dart';
+import 'package:thadam/features/profile/widgets/profile_statistics.dart';
 import 'package:thadam/features/home/widgets/home_layout.dart';
 import 'package:thadam/features/editorial/editorial_entry.dart';
 import 'package:thadam/features/editorial/editorial_screen.dart';
@@ -24,6 +25,7 @@ import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:thadam/core/settings/settings_manager.dart';
+import 'package:thadam/core/settings/sound_player.dart';
 import 'package:thadam/core/settings/settings_enums.dart';
 import 'package:thadam/core/theme/thadam_colors.dart';
 import 'package:thadam/core/theme/app_typography.dart';

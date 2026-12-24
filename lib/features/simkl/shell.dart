@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:thadam/core/settings/settings_manager.dart';
+import 'package:thadam/core/settings/sound_player.dart';
 import 'package:thadam/core/settings/settings_enums.dart';
 import 'package:thadam/core/theme/thadam_colors.dart';
 import 'package:thadam/core/theme/app_typography.dart';
@@ -34,6 +35,7 @@ import 'package:thadam/features/detail/models/anime_episode.dart';
 import 'package:thadam/features/list/models/media_list_models.dart';
 import 'package:thadam/features/list/widgets/media_list_card.dart';
 import 'package:thadam/features/profile/widgets/profile_media_summaries.dart';
+import 'package:thadam/features/profile/widgets/profile_statistics.dart';
 import 'package:thadam/features/browse/widgets/catalog_filters.dart';
 import 'package:thadam/core/widgets/design/thadam_outline_chip.dart';
 import 'package:thadam/features/detail/widgets/statistics_panels.dart';
@@ -204,6 +206,35 @@ class _ShellState extends State<SimklShell> {
     );
   }
 
+  Widget _statistics(Kind kind) {
+    final stats = LibraryStatistics();
+    for (final entry in simkl.entries(kind)) {
+      final title = entry.title;
+      if (!SettingsManager().allowsMedia(title.media.isAdult)) continue;
+      stats.add(
+        status: entry.status,
+        group: kind == Kind.anime
+            ? title.media.format ?? 'Anime'
+            : title.year.isEmpty
+            ? 'Unknown'
+            : title.year,
+        score: entry.rating,
+        progress: kind == Kind.movies
+            ? (entry.status == 'completed' ? 1 : 0)
+            : entry.count,
+      );
+    }
+    return LibraryBreakdown(
+      key: PageStorageKey(kind),
+      data: stats,
+      icon: _icons[kind]!,
+      movies: kind == Kind.movies,
+      labels: {for (final key in kind.statuses) key: statusLabels[key]!},
+      colorKeys: statusKeys,
+      groupTitle: kind == Kind.anime ? 'Formats' : 'Release years',
+    );
+  }
+
   Widget screen(AppStartPage tab) {
     if (tab == AppStartPage.profile) {
       return ProfileLayout(
@@ -229,6 +260,16 @@ class _ShellState extends State<SimklShell> {
             ),
             if (failed) _retry(refresh),
             for (final k in Kind.values) _summary(k),
+            if (simkl.loaded)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
+                child: ProfileStatisticsLink(
+                  label: 'Movies, TV series & Anime',
+                  pages: () => {
+                    for (final k in Kind.values) k.label: _statistics(k),
+                  },
+                ),
+              ),
           ],
         ],
       );

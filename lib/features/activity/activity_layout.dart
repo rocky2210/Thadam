@@ -98,13 +98,17 @@ class ActivityStatusBand extends StatelessWidget {
   final Widget child;
   @override
   Widget build(BuildContext context) {
+    final colors = context.thadamColors;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: Color.lerp(context.thadamColors.surface, color, 0.24),
-        border: BorderDirectional(start: BorderSide(color: color, width: 3)),
+        color: colors.selectedControlFill(color),
+        borderRadius: BorderRadius.circular(10),
       ),
-      child: child,
+      child: DefaultTextStyle.merge(
+        style: TextStyle(color: colors.selectedControlInk(color)),
+        child: child,
+      ),
     );
   }
 }

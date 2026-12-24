@@ -13,7 +13,19 @@ val oauthClientIds = clientIdKeys.associateWith { key ->
     value
 }
 
+// Package the original MP3s once, as Android resources usable by both
+// notification channels and in-app playback.
+val soundResources = layout.buildDirectory.dir("generated/res/thadamSounds")
+val prepareThadamSounds by tasks.registering(Sync::class) {
+    from(rootProject.file("../assets/sounds")) {
+        include("*.mp3")
+        into("raw")
+    }
+    into(soundResources)
+}
+
 android {
+    sourceSets.getByName("main").res.srcDir(soundResources)
     buildFeatures { buildConfig = true }
     namespace = "dev.thadam.client"
     compileSdk = flutter.compileSdkVersion
@@ -75,6 +87,8 @@ android {
         }
     }
 }
+
+tasks.named("preBuild").configure { dependsOn(prepareThadamSounds) }
 
 flutter {
     source = "../.."

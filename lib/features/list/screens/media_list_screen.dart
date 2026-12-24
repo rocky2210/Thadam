@@ -14,6 +14,7 @@ import 'package:thadam/core/theme/thadam_colors.dart';
 import 'package:thadam/core/theme/app_typography.dart';
 import 'package:thadam/core/motion/app_motion.dart';
 import 'package:thadam/core/settings/settings_manager.dart';
+import 'package:thadam/core/settings/sound_player.dart';
 import 'package:thadam/core/settings/settings_enums.dart';
 import 'package:thadam/core/widgets/design/thadam_nav.dart';
 import 'package:thadam/core/di/service_locator.dart';
@@ -667,6 +668,7 @@ class _MediaListScreenState extends State<MediaListScreen>
     _confirmedEntries[entry.id] = confirmed;
     if (_listedEntry(entry)?.progress == progress) {
       _replaceEntry(entry, confirmed);
+      if (confirmed.progress == progress) SoundPlayer.listProgress();
       if (completedUpdate && confirmed.status == 'COMPLETED') {
         showThadamConfetti(context);
       }

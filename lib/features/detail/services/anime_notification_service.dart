@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:thadam/core/settings/settings_manager.dart';
+import 'package:thadam/core/settings/settings_enums.dart';
 import 'package:thadam/features/list/models/media_list_models.dart';
 
 class AnimeNotificationItem {
@@ -193,21 +194,26 @@ class AnimeNotificationService {
     String airingText,
   ) async {
     try {
-      const androidDetails = AndroidNotificationDetails(
-        'thadam_anime_airing',
-        'Anime Airing Alerts',
+      final sound = SettingsManager().notificationSound;
+      final audible = sound != AppSound.off;
+      // Android fixes the sound when a channel is first created.
+      final androidDetails = AndroidNotificationDetails(
+        'thadam_anime_airing_${sound.name}',
+        'Anime Airing Alerts · ${audible ? sound.label : "Silent"}',
+        playSound: audible,
+        sound: audible ? RawResourceAndroidNotificationSound(sound.name) : null,
         channelDescription:
             'Notifications when new episodes of your watching anime are airing',
         importance: Importance.high,
         priority: Priority.high,
         icon: '@mipmap/ic_launcher',
       );
-      const iosDetails = DarwinNotificationDetails(
+      final iosDetails = DarwinNotificationDetails(
         presentAlert: true,
         presentBadge: true,
-        presentSound: true,
+        presentSound: audible,
       );
-      const details = NotificationDetails(
+      final details = NotificationDetails(
         android: androidDetails,
         iOS: iosDetails,
       );

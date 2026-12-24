@@ -847,6 +847,7 @@ class _PagesState extends State<_Pages> {
         );
         mangaBaka.entryChanged(id, patch);
         if (mounted) {
+          if (next > previous) SoundPlayer.listProgress();
           if (complete) showThadamConfetti(context);
           _showChapterToast(context, series, next);
         }

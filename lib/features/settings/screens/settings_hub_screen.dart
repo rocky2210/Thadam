@@ -8,6 +8,7 @@ import 'package:thadam/core/theme/thadam_colors.dart';
 import 'package:thadam/features/settings/widgets/settings_tile.dart';
 import 'package:thadam/features/settings/screens/general_settings_screen.dart';
 import 'package:thadam/features/settings/screens/navigation_settings_screen.dart';
+import 'package:thadam/features/settings/screens/notification_settings_screen.dart';
 import 'package:thadam/features/settings/screens/appearance_settings_screen.dart';
 import 'package:thadam/features/settings/screens/list_customization_screen.dart';
 import 'package:thadam/features/settings/screens/content_settings_screen.dart';
@@ -60,6 +61,17 @@ class SettingsHubScreen extends StatelessWidget {
                   context,
                   MaterialPageRoute(
                     builder: (_) => const GeneralSettingsScreen(),
+                  ),
+                ),
+              ),
+              SettingsTile(
+                icon: LucideIcons.bell,
+                title: 'Notifications',
+                subtitle: 'Notification and My List sounds',
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const NotificationSettingsScreen(),
                   ),
                 ),
               ),

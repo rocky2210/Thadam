@@ -1,5 +1,46 @@
 part of 'shell.dart';
 
+CastProfile _malProfile(Json person, String role, {bool character = false}) {
+  final id = person['mal_id'];
+  final path = character ? 'characters' : 'people';
+  return CastProfile(
+    name: person['name'] ?? 'Unknown',
+    role: role,
+    image: _image(person),
+    source: 'MyAnimeList',
+    url:
+        person['url'] ??
+        (id is int
+            ? 'https://myanimelist.net/${character ? 'character' : 'people'}/$id'
+            : null),
+    load: id is! int
+        ? null
+        : () async {
+            final response = await catalog.get('$path/$id/full');
+            final data = object(response['data']);
+            final birthday = data['birthday']?.toString().split('T').first;
+            return CastBio(
+              image: _image(data),
+              description: data['about'],
+              facts: [
+                if (data['name_kanji'] != null) data['name_kanji'],
+                if (birthday != null) 'Born $birthday',
+                if (data['favorites'] != null) "${data['favorites']} favorites",
+                if (data['nicknames'] is List)
+                  ...(data['nicknames'] as List).whereType<String>(),
+              ],
+              works: {
+                for (final field in ['anime', 'manga', 'voices'])
+                  for (final credit in rows(data[field]))
+                    if ((credit['anime'] ?? credit['manga'])?['title']
+                        case final String title)
+                      title,
+              },
+            );
+          },
+  );
+}
+
 String _image(Json value) {
   final jpg = object(value['images']?['jpg']);
   return jpg['large_image_url'] ??
@@ -272,7 +313,9 @@ class _InformationState extends State<_Information>
                 ThadamOutlineChip(
                   compact: true,
                   label: r['name'] ?? '',
-                  onTap: () => _link(context, r['url']),
+                  onTap: () => key == 'authors'
+                      ? _malProfile(r, 'Author').open(context)
+                      : _link(context, r['url']),
                 ),
             ]),
         if (tags.isNotEmpty) chips('Tags', tags.map(genre).toList()),
@@ -413,7 +456,11 @@ class _CharactersState extends State<_Characters>
           image: _image(person),
           subtitle: r['role'] ?? 'Character',
           grid: grid,
-          onTap: () => _link(context, person['url']),
+          onTap: () => _malProfile(
+            person,
+            r['role'] ?? 'Character',
+            character: r['character'] != null,
+          ).open(context),
         );
       });
   @override

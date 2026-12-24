@@ -644,7 +644,39 @@ class _ProfileState extends State<_Profile> {
               }
               return Padding(
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-                child: _LibrarySummary(widget.store.entries),
+                child: Column(
+                  children: [
+                    _LibrarySummary(widget.store.entries),
+                    const SizedBox(height: 20),
+                    ProfileStatisticsLink(
+                      label: 'Library',
+                      pages: () {
+                        final stats = LibraryStatistics();
+                        for (final row in widget.store.entries) {
+                          final entry = object(row['entry']);
+                          final series = object(row['series']);
+                          if (!_allowed(series)) continue;
+                          stats.add(
+                            status: entry['state'] ?? 'Unknown',
+                            group: _formats[series['type']] ?? 'Other',
+                            score: ((entry['rating'] as num?) ?? 0) / 10,
+                            progress: entry['progress_chapter'] ?? 0,
+                            volumes: entry['progress_volume'] ?? 0,
+                          );
+                        }
+                        return {
+                          'Library': LibraryBreakdown(
+                            data: stats,
+                            icon: LucideIcons.book_open,
+                            reading: true,
+                            labels: _states,
+                            colorKeys: _cardStates,
+                          ),
+                        };
+                      },
+                    ),
+                  ],
+                ),
               );
             },
           ),

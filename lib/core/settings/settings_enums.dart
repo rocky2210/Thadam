@@ -6,6 +6,19 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 enum AppThemeMode { dark, light, system }
 
+enum AppSound {
+  off,
+  audio1,
+  audio2,
+  audio3,
+  audio4,
+  audio5,
+  audio6,
+  audio7;
+
+  String get label => this == off ? 'Off' : 'Audio $index';
+}
+
 enum AppListStyle {
   comfortable, // row, large cover, title + type/status + score
   compact, // row, medium cover, title + type/status

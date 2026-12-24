@@ -2,6 +2,8 @@ package dev.thadam.client
 
 import android.app.Activity
 import android.content.Intent
+import android.media.AudioAttributes
+import android.media.MediaPlayer
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -15,6 +17,43 @@ class MainActivity : FlutterActivity() {
     }
 
     private var oauthConfig: MethodChannel? = null
+    private var sounds: MethodChannel? = null
+    private var player: MediaPlayer? = null
+
+    private fun releaseSound() {
+        player?.release()
+        player = null
+    }
+
+    private fun playSound(name: String?, notification: Boolean) {
+        releaseSound()
+        val resource = when (name) {
+            "audio1" -> R.raw.audio1
+            "audio2" -> R.raw.audio2
+            "audio3" -> R.raw.audio3
+            "audio4" -> R.raw.audio4
+            "audio5" -> R.raw.audio5
+            "audio6" -> R.raw.audio6
+            "audio7" -> R.raw.audio7
+            else -> return
+        }
+        val sound = MediaPlayer()
+        player = sound
+        sound.setAudioAttributes(AudioAttributes.Builder()
+            .setUsage(if (notification) AudioAttributes.USAGE_NOTIFICATION else AudioAttributes.USAGE_MEDIA)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+            .build())
+        requireNotNull(resources.openRawResourceFd(resource)).use { file ->
+            sound.setDataSource(file.fileDescriptor, file.startOffset, file.length)
+        }
+        sound.setOnPreparedListener { if (player === it) it.start() }
+        sound.setOnCompletionListener { if (player === it) releaseSound() }
+        sound.setOnErrorListener { failed, _, _ ->
+            if (player === failed) releaseSound()
+            true
+        }
+        sound.prepareAsync()
+    }
     private var bookmarkFiles: MethodChannel? = null
     private var pendingFile: PendingFile? = null
 
@@ -22,6 +61,22 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        sounds = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "dev.thadam.client/sounds")
+            .also { channel ->
+                channel.setMethodCallHandler { call, result ->
+                    if (call.method != "play") {
+                        result.notImplemented()
+                        return@setMethodCallHandler
+                    }
+                    try {
+                        playSound(call.argument<String>("sound"), call.argument<Boolean>("notification") == true)
+                        result.success(null)
+                    } catch (_: Exception) {
+                        releaseSound()
+                        result.error("playback", "Sound unavailable", null)
+                    }
+                }
+            }
         oauthConfig = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "dev.thadam.client/oauth")
             .also { channel ->
                 channel.setMethodCallHandler { call, result ->
@@ -79,7 +134,15 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    override fun onStop() {
+        releaseSound()
+        super.onStop()
+    }
+
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        sounds?.setMethodCallHandler(null)
+        sounds = null
+        releaseSound()
         oauthConfig?.setMethodCallHandler(null)
         oauthConfig = null
         bookmarkFiles?.setMethodCallHandler(null)

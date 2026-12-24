@@ -111,6 +111,7 @@ class _LibraryState extends State<_Library>
           },
         });
         if (mounted) {
+          if (next > previous && saved != null) SoundPlayer.listProgress();
           if (complete && saved?['status'] == 'completed') {
             showThadamConfetti(context);
           }

@@ -2,14 +2,15 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:thadam/core/constants/app_constants.dart';
 import 'package:thadam/core/constants/oauth_client_ids.dart';
+import 'package:thadam/core/settings/settings_manager.dart';
+import 'package:thadam/features/detail/widgets/cast_profile.dart';
 import 'client.dart';
 
-typedef Person = ({String name, String role, String image, String? url});
 typedef Review = ({String author, String body, String source, String? url});
 
 /// Supplemental catalog data only. Never forward a user's Simkl credentials.
 class Metadata {
-  final cast = <Person>[];
+  final cast = <CastProfile>[];
   final reviews = <Review>[];
   final production = <String, Set<String>>{};
   final keywords = <String>{};
@@ -114,12 +115,43 @@ class Metadata {
           result.streams[channel['name']] = channel['officialSite'];
         for (final p in rows(show['_embedded']?['cast'])) {
           final person = p['person'];
-          result.cast.add((
-            name: person['name'] ?? '',
-            role: p['character']?['name'] ?? 'Cast',
-            image: person['image']?['medium'] ?? '',
-            url: person['url'],
-          ));
+          result.cast.add(
+            CastProfile(
+              name: person['name'] ?? '',
+              role: p['character']?['name'] ?? 'Cast',
+              image: person['image']?['medium'] ?? '',
+              url: person['url'],
+              source: 'TVmaze',
+              load: person['id'] is int
+                  ? () async {
+                      final data = await result.read(
+                        Uri.https('api.tvmaze.com', '/people/${person['id']}', {
+                          'embed': 'castcredits',
+                        }),
+                      );
+                      return CastBio(
+                        image: data['image']?['original'],
+                        facts: [
+                          if (data['birthday'] != null)
+                            "Born ${data['birthday']}",
+                          if (data['country']?['name'] != null)
+                            data['country']['name'],
+                          if (data['deathday'] != null)
+                            "Died ${data['deathday']}",
+                        ],
+                        works: {
+                          for (final credit in rows(
+                            data['_embedded']?['castcredits'],
+                          ))
+                            if (credit['_links']?['show']?['name']
+                                case final String name)
+                              name,
+                        },
+                      );
+                    }
+                  : null,
+            ),
+          );
         }
         for (final credit in rows(show['_embedded']?['crew'])) {
           final name = credit['person']?['name'];
@@ -149,7 +181,18 @@ class Metadata {
           result.add('Languages', meta['language']);
           for (final name
               in (meta['cast'] as List? ?? []).whereType<String>()) {
-            result.cast.add((name: name, role: 'Cast', image: '', url: null));
+            result.cast.add(
+              CastProfile(
+                name: name,
+                role: t.title,
+                image: '',
+                source: 'IMDb search',
+                url: Uri.https('www.imdb.com', '/find/', {
+                  'q': name,
+                  's': 'nm',
+                }).toString(),
+              ),
+            );
           }
         }
       } catch (_) {
@@ -173,8 +216,8 @@ class Metadata {
         Media(id:$id,idMal:$mal,type:ANIME){
           tags{name isMediaSpoiler isGeneralSpoiler}
           studios{nodes{name}}
-          staff(perPage:20){edges{role node{name{full}}}}
-          characters(sort:ROLE,perPage:25){edges{node{name{full}} voiceActors(language:JAPANESE){name{full} image{large} siteUrl}}}
+          staff(perPage:20){edges{role node{id name{full} image{large} siteUrl}}}
+          characters(sort:ROLE,perPage:25){edges{node{id name{full} image{large} siteUrl} voiceActors(language:JAPANESE){id name{full} image{large} siteUrl}}}
           externalLinks{site type url}
           reviews(perPage:12,sort:RATING_DESC){nodes{user{name} body siteUrl}}
         }
@@ -200,14 +243,24 @@ class Metadata {
         add('Created by', s['node']?['name']?['full']);
       }
     }
+    final people = <int>{};
     for (final e in rows(m['characters']?['edges'])) {
+      final character = e['node'];
+      if (character is Json && character['id'] is int) {
+        cast.add(_animeProfile(character, 'Character', character: true));
+      }
       for (final a in rows(e['voiceActors'])) {
-        cast.add((
-          name: '${a['name']['full']}',
-          role: e['node']?['name']?['full'] ?? 'Voice',
-          image: a['image']?['large'] ?? '',
-          url: a['siteUrl'],
-        ));
+        if (a['id'] is! int) continue;
+        people.add(a['id']);
+        cast.add(
+          _animeProfile(a, "Voice · ${character?['name']?['full'] ?? 'Cast'}"),
+        );
+      }
+    }
+    for (final edge in rows(m['staff']?['edges'])) {
+      final artist = edge['node'];
+      if (artist is Json && artist['id'] is int && people.add(artist['id'])) {
+        cast.add(_animeProfile(artist, edge['role'] ?? 'Staff'));
       }
     }
     for (final l in rows(m['externalLinks'])) {
@@ -223,6 +276,89 @@ class Metadata {
         url: r['siteUrl'],
       ));
     }
+  }
+
+  CastProfile _animeProfile(Json node, String role, {bool character = false}) {
+    final kind = character ? 'Character' : 'Staff';
+    final media = character ? 'media' : 'media: staffMedia';
+    return CastProfile(
+      name: node['name']?['full'] ?? 'Unknown',
+      role: role,
+      image: node['image']?['large'] ?? '',
+      url: node['siteUrl'],
+      source: 'AniList',
+      load: () async {
+        final response = await read(
+          Uri.parse(AppConstants.anilistGraphqlUrl),
+          body: jsonEncode({
+            'query':
+                '''
+              query CastProfile(\$id: Int!) {
+                $kind(id: \$id) {
+                  name { native } age gender favourites description(asHtml: false)
+                  $media(perPage: 12, sort: POPULARITY_DESC) {
+                    nodes { title { romaji english } isAdult }
+                  }
+                }
+              }
+            ''',
+            'variables': {'id': node['id']},
+          }),
+        );
+        final Json data = response['data'][kind];
+        return CastBio(
+          description: data['description'],
+          facts: [
+            if (data['name']?['native'] != null) data['name']['native'],
+            if (data['age'] != null) "Age ${data['age']}",
+            if (data['gender'] != null) data['gender'],
+            if (data['favourites'] != null) "${data['favourites']} favorites",
+          ],
+          works: {
+            for (final work in rows(data['media']?['nodes']))
+              if (SettingsManager().allowsMedia(work['isAdult']))
+                if ((work['title']?['english'] ?? work['title']?['romaji'])
+                    case final String title)
+                  title,
+          },
+        );
+      },
+    );
+  }
+
+  Future<CastBio> _moviePerson(int id) async {
+    final data = await read(
+      Uri.https('api.themoviedb.org', '/3/person/$id', {
+        'api_key': OAuthClientIds.tmdb,
+        'append_to_response': 'combined_credits',
+      }),
+    );
+    final credits =
+        [
+          ...rows(data['combined_credits']?['cast']),
+          ...rows(data['combined_credits']?['crew']),
+        ]..sort(
+          (a, b) => ((b['popularity'] as num?) ?? 0).compareTo(
+            (a['popularity'] as num?) ?? 0,
+          ),
+        );
+    return CastBio(
+      description: data['biography'],
+      image: data['profile_path'] == null
+          ? null
+          : "https://image.tmdb.org/t/p/w342${data['profile_path']}",
+      facts: [
+        if (data['known_for_department'] != null) data['known_for_department'],
+        if (data['birthday'] != null) "Born ${data['birthday']}",
+        if (data['place_of_birth'] != null) data['place_of_birth'],
+        if (data['deathday'] != null) "Died ${data['deathday']}",
+      ],
+      works: {
+        for (final work in credits)
+          if (SettingsManager().allowsMedia(work['adult']))
+            if ((work['title'] ?? work['name']) case final String title) title,
+      },
+    );
   }
 
   Future<void> movieDb(String type, int id) async {
@@ -254,15 +390,38 @@ class Metadata {
       keywords.add(k['name']);
     }
     if (cast.isEmpty) {
-      for (final p in rows(data['credits']?['cast'])) {
-        cast.add((
-          name: p['name'] ?? '',
-          role: p['character'] ?? '',
-          image: p['profile_path'] == null
-              ? ''
-              : 'https://image.tmdb.org/t/p/w342${p['profile_path']}',
-          url: 'https://www.themoviedb.org/person/${p['id']}',
-        ));
+      final credits = [
+        ...rows(data['credits']?['cast']),
+        for (final creator in rows(data['created_by']))
+          {...creator, 'job': 'Creator'},
+        for (final crew in rows(data['credits']?['crew']))
+          if (const {
+            'Director',
+            'Screenplay',
+            'Writer',
+            'Original Music Composer',
+          }.contains(crew['job']))
+            crew,
+      ];
+      final seen = <(int, String)>{};
+      for (final p in credits) {
+        final personId = integer(p['id']);
+        final role = (p['character'] ?? p['job'] ?? 'Cast').toString();
+        if (personId != null && !seen.add((personId, role))) continue;
+        cast.add(
+          CastProfile(
+            name: p['name'] ?? '',
+            role: role,
+            image: p['profile_path'] == null
+                ? ''
+                : 'https://image.tmdb.org/t/p/w342${p['profile_path']}',
+            url: personId == null
+                ? null
+                : 'https://www.themoviedb.org/person/$personId',
+            source: 'TMDB',
+            load: personId == null ? null : () => _moviePerson(personId),
+          ),
+        );
       }
     }
     for (final r in rows(data['reviews']?['results'])) {

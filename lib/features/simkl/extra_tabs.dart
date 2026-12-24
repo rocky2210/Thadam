@@ -362,13 +362,7 @@ extension _ExtraTabs on _DetailsState {
         image: actor.image,
         grid: grid,
         subtitle: actor.role,
-        onTap: () => external(
-          actor.url ??
-              Uri.https('www.imdb.com', '/find/', {
-                'q': actor.name,
-                's': 'nm',
-              }).toString(),
-        ),
+        onTap: () => actor.open(context),
       );
     },
     empty: fallback(

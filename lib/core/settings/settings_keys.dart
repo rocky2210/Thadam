@@ -1,6 +1,9 @@
 abstract final class SettingsKeys {
   // Provider / Multi-service
   static const String activeProvider = 'ab_active_provider';
+  static const String welcomeComplete = 'ab_welcome_complete';
+  static const String notificationSound = 'ab_notification_sound';
+  static const String listSound = 'ab_list_sound';
 
   // Appearance
   static const String themeMode = 'ab_theme_mode';

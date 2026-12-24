@@ -15,6 +15,8 @@ import 'package:thadam/features/profile/services/user_service.dart';
 import 'package:thadam/features/profile/screens/user_connections_screen.dart';
 import 'package:thadam/features/profile/models/user_profile.dart';
 import 'package:thadam/features/profile/widgets/profile_stat_card.dart';
+import 'package:thadam/features/profile/widgets/profile_statistics.dart';
+import 'package:thadam/features/profile/widgets/anilist_statistics.dart';
 import 'package:thadam/features/profile/widgets/profile_favorites_section.dart';
 import 'package:thadam/features/profile/widgets/profile_media_summaries.dart';
 import 'package:thadam/features/bookmarks/screens/bookmarks_screen.dart';
@@ -145,6 +147,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
             child: Column(
               children: [
                 ProfileMediaSummaries(profile: profile),
+                const SizedBox(height: 20),
+                ProfileStatisticsLink(
+                  label: 'Anime & Manga',
+                  pages: () => {
+                    for (final anime in [true, false])
+                      (anime ? 'Anime' : 'Manga'): AniListStatistics(
+                        key: PageStorageKey(anime),
+                        profile: profile,
+                        anime: anime,
+                      ),
+                  },
+                ),
                 const SizedBox(height: 20),
                 ProfileFavoritesSection(
                   key: ValueKey(account.id),

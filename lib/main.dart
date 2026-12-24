@@ -16,6 +16,7 @@ import 'package:thadam/core/theme/palette/thadam_palette.dart';
 import 'package:thadam/core/theme/theme_controller.dart';
 import 'package:thadam/core/widgets/design/thadam_confetti.dart';
 import 'package:thadam/features/auth/services/auth_service.dart';
+import 'package:thadam/features/auth/welcome_screen.dart';
 import 'package:thadam/features/navigation/screens/main_screen.dart';
 
 Future<void> main() async {
@@ -23,6 +24,13 @@ Future<void> main() async {
   await mangaBaka.init();
   await malClient.init();
   await simkl.init();
+  await SettingsManager().prepareWelcome(
+    hasAccount:
+        getIt<AuthService>().accounts.isNotEmpty ||
+        mangaBaka.connected ||
+        malClient.connected ||
+        simkl.connected,
+  );
   runApp(const ThadamApp());
 }
 
@@ -151,7 +159,9 @@ class _ThadamAppState extends State<ThadamApp> {
           },
           home: AnnotatedRegion<SystemUiOverlayStyle>(
             value: AppTheme.overlayFor(_themes.current),
-            child: settings.activeProvider == AppServiceProvider.simkl
+            child: settings.showWelcome
+                ? const WelcomeScreen()
+                : settings.activeProvider == AppServiceProvider.simkl
                 ? const SimklShell()
                 : settings.activeProvider == AppServiceProvider.myanimelist
                 ? const MyAnimeListShell()

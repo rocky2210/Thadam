@@ -22,6 +22,23 @@ class SettingsManager extends ChangeNotifier {
     AppServiceProvider.values,
   );
 
+  final _notificationSound = EnumSetting(
+    SettingsKeys.notificationSound,
+    AppSound.off,
+    AppSound.values,
+  );
+  final _listSound = EnumSetting(
+    SettingsKeys.listSound,
+    AppSound.off,
+    AppSound.values,
+  );
+
+  AppSound get notificationSound => _notificationSound.value;
+  AppSound get listSound => _listSound.value;
+  Future<void> setNotificationSound(AppSound value) =>
+      _apply(_notificationSound, value);
+  Future<void> setListSound(AppSound value) => _apply(_listSound, value);
+
   final _malStreaming = StringListSetting(
     'myanimelist.streamingServices',
     const [],
@@ -132,6 +149,8 @@ class SettingsManager extends ChangeNotifier {
 
   late final List<SettingValue<Object?>> _all = [
     _activeProvider,
+    _notificationSound,
+    _listSound,
     ..._aniListLayout.values,
     ..._mangaBakaLayout.values,
     _simklStart,
@@ -186,6 +205,30 @@ class SettingsManager extends ChangeNotifier {
   AppServiceProvider get activeProvider => _activeProvider.value;
   Future<void> setActiveProvider(AppServiceProvider p) =>
       _apply(_activeProvider, p);
+
+  bool _showWelcome = false;
+  bool get showWelcome => _showWelcome;
+
+  Future<void> prepareWelcome({required bool hasAccount}) async {
+    final prefs = await _getPrefs();
+    final completed = prefs.getBool(SettingsKeys.welcomeComplete);
+    // Older installations have no welcome flag. Preserve their saved setup.
+    final existing =
+        completed == null &&
+        (hasAccount || _all.any((setting) => prefs.containsKey(setting.key)));
+    _showWelcome = !(completed ?? existing);
+    if (completed == null) {
+      await prefs.setBool(SettingsKeys.welcomeComplete, existing);
+    }
+  }
+
+  Future<void> finishWelcome() async {
+    final prefs = await _getPrefs();
+    await _activeProvider.persist(prefs);
+    await prefs.setBool(SettingsKeys.welcomeComplete, true);
+    _showWelcome = false;
+    notifyListeners();
+  }
 
   // ─── Appearance ────────────────────────────────────────────────────────────
 

@@ -619,6 +619,7 @@ class _ResultsState extends State<_Results> {
         quickProgress: true,
         changeMovieDate: false,
       );
+      if (mounted) SoundPlayer.listProgress();
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
